@@ -51,11 +51,11 @@ export function mountGame(root: HTMLElement, lang: Lang): void {
 
   const coach = createCoach(root, panel, lang);
 
-  // ---------- the button that matters next blinks ----------
+  // ---------- the button that matters next glows ----------
   const testButton = $('[data-test]');
   let ran: Network | null = null; // the wiring of the last run: only something new is worth running
   const cue = createCue(() => !card.open && !coach.busy() && !root.inert && !$('#level-list').matches(':popover-open'));
-  /** Blinks once the player has something to run and pauses for a moment; in level 1 straight away. */
+  /** Glows once the player has something to run and pauses for a moment; in level 1 straight away. */
   function guide(delay = level.lab ? 1500 : level.id === 1 ? 0 : 2500) {
     cue.plan(delay, () => {
       if (level.lab) { const next = trainer.next(); return next === 'train' ? runButton : next === 'test' ? testButton : null; }

@@ -62,9 +62,9 @@
 #game .neuron:is(.on, .fired) .label { color: var(--text); }
 #game .neuron.hidden .sum { right: auto; left: 50%; translate: -50%; border-color: #8a622a; }
 #game .neuron.sense .sum { right: auto; left: 60%; }
-#game .spot:not(.neuron) { border-radius: 12px; outline: 2px solid #ffe2ad; outline-offset: 4px; }
-#game .neuron.spot .core { animation: spot 1.3s ease-in-out infinite; }
-@keyframes spot { 50% { border-color: #fff; box-shadow: 0 0 0 9px rgb(56 225 208 / .28), 0 0 44px rgb(56 225 208 / .5); } }
+/* What a bubble explains: its arrow is enough (owner). Only a bubble without an arrow needs a calm frame around the thing. */
+#game:has(.coach[data-side='free']:not([hidden])) .spot:not(.neuron) { border-radius: 12px; outline: 2px solid #ffe2ad; outline-offset: 4px; }
+#game:has(.coach[data-side='free']:not([hidden])) .neuron.spot .core { border-color: #ffe2ad; }
 /* "Always on" is not a sense: own place, own shape, own colour */
 #game .constant { display: flex; flex-direction: column; align-items: center; border-top: 1.5px dashed #4b4570; padding-top: 5px; }
 #game .constant h3 { margin: 0; font-size: 13px; font-weight: 400; line-height: 20px; color: #a99be0; }
@@ -126,7 +126,7 @@
 #game .wire-menu .remove:hover { background: #4a1427; }
 #game .hint { position: absolute; inset: auto 0 0; margin: 0; padding: 0 24px 16px; text-align: center; text-wrap: balance; font-size: 14px; line-height: 1.35; color: var(--muted); pointer-events: none; }
 
-@media (prefers-reduced-motion: reduce) { #game .neuron .core::after, #game .wire.won .glow { animation: none; } #game .neuron.spot .core { animation: none; border-color: #fff; box-shadow: 0 0 0 7px rgb(56 225 208 / .28); } }
+@media (prefers-reduced-motion: reduce) { #game .neuron .core::after, #game .wire.won .glow { animation: none; } }
 @media (max-width: 819px), (max-height: 520px) {
   #game:not([data-mode='lab']) .network { --hint: 40px; }
   #game .cols { inset-block-start: 0; }

@@ -123,7 +123,7 @@ const TURF = [['#9bd45f', '#5fa842', '#2f6d2c'], ['#6fd0b4', '#3b9c86', '#17604f
 <style>
   #game {
     --bg: #05070d; --line: #1b2536; --text: #e6edf7; --muted: #93a4bf;
-    --help: #4d8dff; --node: #38e1d0; --block: #ff6b8a; --mid: #ffb454; --go: #ff8a3c;
+    --help: #4d8dff; --node: #38e1d0; --block: #ff6b8a; --mid: #ffb454; --go: #9fd8f0;
     --title: 'Fredoka Variable', 'Outfit Variable', system-ui, sans-serif;
     position: fixed; inset: 0; color-scheme: dark; background: var(--bg); color: var(--text);
     display: grid; grid-template: auto minmax(0, 1fr) auto / 1fr 1fr;
@@ -277,20 +277,25 @@ const TURF = [['#9bd45f', '#5fa842', '#2f6d2c'], ['#6fd0b4', '#3b9c86', '#17604f
   #game :global([hidden]) { display: none !important; }
   #game :global(:is(.run, .message .next)) { background: var(--node); border-color: var(--node); color: #04211e; font-weight: 600; }
   #game :global(:is(.run, .message .next):hover:not([aria-disabled='true'])) { background: #6ff0e2; border-color: #6ff0e2; }
-  /* The one button everything depends on: carrot orange, a colour no other button has */
-  #game :global(.controls .run) { min-height: 54px; padding: 0 28px 0 22px; border-radius: 99px; background: var(--go); border-color: var(--go); color: #2a0f00; font-size: 17px; }
-  #game :global(.controls .run:hover:not([aria-disabled='true'])) { background: #ffa463; border-color: #ffa463; }
+  /* The one button everything depends on is a small piece of the world it sets in motion: sky, clouds, meadow (owner: orange was too loud) */
+  #game { --sky: linear-gradient(#5fb4e2, #a5dbec 62%, #d6eeea); --cloud: #ffffffd9; --hill: #8cc665; --hill-far: #b3da82; --ink: #0d2f47; }
+  #game:has(:global(.world.evening)) { --sky: linear-gradient(#4a4590, #8f6cae 48%, #e39aa8 82%); --cloud: #f3b6cf8c; --hill: #4f8a5c; --hill-far: #79a56a; --ink: #fff; }
+  #game :global(.controls .run) { min-height: 56px; padding: 0 28px 4px 22px; border: 0; border-radius: 18px; color: var(--ink); font-size: 17px; box-shadow: inset 0 1px 0 #ffffff80; transition: translate .15s, filter .15s;
+    background: radial-gradient(62% 12px at 22% 100%, var(--hill) 60%, var(--hill-far) 94%, transparent), radial-gradient(70% 9px at 84% 100%, var(--hill-far) 94%, transparent),
+      radial-gradient(15px 6px at calc(100% - 13px) 11px, var(--cloud) 30%, transparent), radial-gradient(9px 6px at calc(100% - 20px) 8px, var(--cloud) 25%, transparent), radial-gradient(15px 6px at 16px 12px, var(--cloud) 30%, transparent), radial-gradient(9px 6px at 21px 8px, var(--cloud) 25%, transparent), var(--sky); }
+  #game :global(.controls .run:hover:not([aria-disabled='true'])) { translate: 0 -2px; filter: brightness(1.06); }
   .controls .run svg { width: 26px; height: 26px; }
   /* "Next level" or "Test" is what matters now, so running it again steps back */
-  #game:has(:global(:is(.next, [data-test])[data-cue])) :global(.controls .run) { background: none; color: var(--go); }
+  #game:has(:global(:is(.next, [data-test])[data-cue])) :global(.controls .run) { background: none; box-shadow: inset 0 0 0 1.5px #9fd8f080; color: var(--go); }
   /* The others are a picture only; the name is read out and shows when the mouse rests on them */
   #game :global(.controls .small) { width: 46px; min-height: 46px; padding: 0; border-radius: 50%; }
   .controls .small span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  /* The button that matters next blinks (ui/cue.ts) */
-  #game :global([data-cue]) { --ring: 56 225 208; animation: cue 1.15s ease-in-out infinite; }
-  #game :global(.run[data-cue]) { --ring: 255 138 60; }
-  @keyframes cue { 0%, 100% { filter: none; box-shadow: 0 0 0 0 rgb(var(--ring) / .75); } 50% { filter: brightness(1.28); box-shadow: 0 0 0 9px rgb(var(--ring) / .32), 0 0 34px 6px rgb(var(--ring) / .55); } }
-  @media (prefers-reduced-motion: reduce) { #game :global([data-cue]) { animation: none; box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px rgb(var(--ring)); } }
+  /* The button that matters next glows softly (ui/cue.ts): light only, no ring and no flashing (owner) */
+  #game :global([data-cue]) { --glow: 56 225 208; box-shadow: 0 0 22px rgb(var(--glow) / .42); animation: cue-in .9s ease-out, cue 1.9s .9s ease-in-out infinite alternate; }
+  #game :global(.run[data-cue]) { --glow: 143 212 240; }
+  @keyframes cue-in { from { box-shadow: 0 0 0 rgb(var(--glow) / 0); } }
+  @keyframes cue { to { box-shadow: 0 0 30px 2px rgb(var(--glow) / .62); } }
+  @media (prefers-reduced-motion: reduce) { #game :global([data-cue]) { animation: none; } }
   .controls svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   [data-speed] { font-variant-numeric: tabular-nums; }
 
@@ -342,7 +347,7 @@ const TURF = [['#9bd45f', '#5fa842', '#2f6d2c'], ['#6fd0b4', '#3b9c86', '#17604f
   @media (max-width: 819px) and (max-height: 740px) { #game[data-mode='lab'] { grid-template-rows: auto calc(19svh + 28px) minmax(0, 1fr) auto; } }
   @media (max-width: 819px) and (max-height: 600px) { #game[data-mode='lab'] { grid-template-rows: auto calc(19svh + 10px) minmax(0, 1fr) auto; } }
   /* narrow phones: the whole row of buttons still fits */
-  @media (max-width: 385px) {
+  @media (max-width: 400px) {
     .controls { gap: 5px; }
     #game :global(.controls .run) { padding: 0 13px 0 8px; gap: 3px; font-size: 14px; }
     #game :global(.controls .small) { width: 37px; min-height: 40px; border-radius: 14px; }
