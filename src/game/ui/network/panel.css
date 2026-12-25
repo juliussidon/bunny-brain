@@ -1,0 +1,140 @@
+#game .network { overflow: hidden; user-select: none; -webkit-user-select: none; --core: 76px; --icon: 34px; --font: 15px; --hint: 56px; }
+#game .network[data-size='m'] { --core: 58px; --icon: 27px; --font: 14px; }
+#game .network[data-size='s'] { --core: 42px; --icon: 21px; --font: 13px; }
+#game .network[data-size='row'] { --core: 36px; --icon: 19px; --font: 12.5px; }
+#game .network[data-size='xs'] { --core: 28px; --icon: 16px; --font: 12px; }
+#game[data-mode='lab'] .network { --hint: 4px; }
+#game[data-mode='lab'] .hint { padding: 0; }
+#game[data-mode='lab'] .network[data-size='xs'] { --core: 23px; --icon: 14px; }
+#game[data-mode='lab'] [data-size='xs'] .neuron { padding: 0; }
+#game[data-mode='lab'] [data-size='xs'] .constant { padding-top: 2px; }
+#game[data-mode='lab'] [data-size='xs'] .wires text { font-size: 10.5px; }
+#game[data-mode='lab'] :is([data-size='row'], [data-size='xs']) .neuron.hidden .label { display: none; }
+#game .network > canvas, #game .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
+#game .network > canvas { pointer-events: none; }
+#game .wires { pointer-events: none; }
+#game .cols { position: absolute; inset: 34px 0 var(--hint); display: flex; justify-content: space-between; padding: 0 clamp(10px, 8%, 64px); pointer-events: none; }
+#game .col { display: flex; flex-direction: column; justify-content: space-evenly; position: relative; }
+#game .col h2 { position: absolute; bottom: 100%; left: 50%; translate: -50%; white-space: nowrap; margin: 0; text-align: center; font-size: 14px; font-weight: 400; line-height: 26px; color: var(--muted); }
+
+#game .neuron {
+  appearance: none; border: 0; background: none; padding: 1px; font: inherit; color: var(--muted); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 88px;
+  touch-action: none; pointer-events: auto; border-radius: 14px;
+}
+#game [data-size='l'] .neuron { gap: 8px; padding: 4px; min-width: 104px; }
+#game :is([data-size='row'], [data-size='xs']) .neuron { flex-direction: row; gap: 7px; min-width: 0; justify-content: flex-end; }
+#game :is([data-size='row'], [data-size='xs']) .neuron.sense { flex-direction: row-reverse; justify-content: flex-start; }
+#game .neuron .core {
+  position: relative; flex: none; width: var(--core); height: var(--core); border-radius: 50%; display: grid; place-items: center; color: #7fcfc8;
+  --deep: #06131c; --body: #14424d; --lit: #2f8f96; --edge: 90 214 206;
+  background: radial-gradient(circle at 50% 108%, var(--lit) 0, transparent 52%), radial-gradient(circle at 50% 36%, var(--body), var(--deep) 78%); border: 1.5px solid #2f7c84;
+  box-shadow: inset 0 0 calc(var(--core) * .2) rgb(var(--edge) / .3), inset 0 calc(var(--core) * -.05) calc(var(--core) * .12) rgb(var(--edge) / .28), 0 10px 24px -8px #000, 0 0 22px -6px rgb(var(--edge) / .35);
+  transition: border-color .18s, box-shadow .25s, color .18s, background .25s, scale .18s;
+}
+#game .neuron.hidden .core { color: #f0c284; --deep: #1a0f05; --body: #523514; --lit: #b0752a; --edge: 255 186 96; border-color: #94692e; }
+/* glass: a soft window light on top */
+#game .neuron .core::before {
+  content: ''; position: absolute; pointer-events: none; left: 17%; right: 17%; top: 5%; height: 36%; border-radius: 50%;
+  background: linear-gradient(rgb(255 255 255 / .3), rgb(255 255 255 / 0) 90%);
+}
+/* the winning action sends out rings */
+#game .neuron .core::after { content: ''; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--node); opacity: 0; pointer-events: none; }
+#game .neuron.fired .core::after { animation: ring .75s cubic-bezier(.15, .6, .4, 1); }
+#game .neuron.won .core::after { animation: ring .75s cubic-bezier(.15, .6, .4, 1) 2; }
+#game .neuron.hidden .core::after { border-color: var(--mid); }
+#game .neuron.bias .core::after { border-color: #a48bff; }
+@keyframes ring { from { opacity: .95; transform: scale(1); } to { opacity: 0; transform: scale(1.75); } }
+#game .neuron svg { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#game .neuron .label { font-size: var(--font); line-height: 1.25; white-space: nowrap; }
+#game .neuron .sum { position: absolute; z-index: 1; top: -9px; right: -7px; white-space: nowrap; min-width: 22px; padding: 0 5px; border-radius: 11px; font-size: 13px; line-height: 20px; font-variant-numeric: tabular-nums; background: #05070d; color: var(--text); border: 1px solid #2b7078; }
+#game .neuron .sum:empty { display: none; }
+#game .neuron:hover .core, #game .neuron.target .core { border-color: var(--node); color: var(--node); }
+#game .neuron.hidden:hover .core, #game .neuron.hidden.target .core { border-color: var(--mid); color: var(--mid); }
+#game .neuron.target .core { box-shadow: 0 0 0 5px rgb(56 225 208 / .14); }
+#game .neuron.picked .core { border-color: #fff; color: #fff; box-shadow: 0 0 0 5px rgb(56 225 208 / .3); }
+#game .neuron.on .core, #game .neuron.fired .core {
+  color: #03201d; border-color: #b9fff7; background: radial-gradient(circle at 50% 104%, #e9fffc 0, transparent 46%), radial-gradient(circle at 50% 38%, #b8fff7, var(--node) 60%, #17b3a4 100%);
+  box-shadow: inset 0 0 14px rgb(255 255 255 / .55), 0 0 18px rgb(56 225 208 / .75), 0 0 60px rgb(56 225 208 / .4);
+}
+#game .neuron.hidden.on .core { color: #2a1700; border-color: #ffe9c4; background: radial-gradient(circle at 50% 104%, #fff8ea 0, transparent 46%), radial-gradient(circle at 50% 38%, #ffeccb, var(--mid) 60%, #dd8a22 100%); box-shadow: inset 0 0 14px rgb(255 255 255 / .55), 0 0 18px rgb(255 180 84 / .75), 0 0 60px rgb(255 180 84 / .4); }
+#game .neuron.fired .core { scale: 1.12; }
+#game .neuron:is(.on, .fired) .label { color: var(--text); }
+#game .neuron.hidden .sum { right: auto; left: 50%; translate: -50%; border-color: #8a622a; }
+#game .neuron.sense .sum { right: auto; left: 60%; }
+#game .spot:not(.neuron) { border-radius: 12px; outline: 2px solid #ffe2ad; outline-offset: 4px; }
+#game .neuron.spot .core { animation: spot 1.3s ease-in-out infinite; }
+@keyframes spot { 50% { border-color: #fff; box-shadow: 0 0 0 9px rgb(56 225 208 / .28), 0 0 44px rgb(56 225 208 / .5); } }
+/* "Always on" is not a sense: own place, own shape, own colour */
+#game .constant { display: flex; flex-direction: column; align-items: center; border-top: 1.5px dashed #4b4570; padding-top: 5px; }
+#game .constant h3 { margin: 0; font-size: 13px; font-weight: 400; line-height: 20px; color: #a99be0; }
+#game :not([data-size='l']) > .cols .constant h3 { display: none; }
+#game :is([data-size='row'], [data-size='xs']) .constant { align-items: stretch; }
+#game .neuron.bias .core { border-radius: 30%; color: #cbbfff; --deep: #0f0a20; --body: #3a2d6b; --lit: #6d5bc4; --edge: 172 150 255; border-color: #7264bb; }
+#game .neuron.bias:hover .core, #game .neuron.bias.target .core { border-color: #c3b5ff; color: #e4dcff; }
+#game .neuron.bias.on .core { color: #170c3a; border-color: #ece6ff; background: radial-gradient(circle at 50% 104%, #ffffff 0, transparent 46%), radial-gradient(circle at 50% 38%, #e6deff, #a48bff 62%, #7f62e6 100%); box-shadow: inset 0 0 14px rgb(255 255 255 / .55), 0 0 18px rgb(164 139 255 / .7), 0 0 56px rgb(164 139 255 / .35); }
+#game .pointer { position: absolute; z-index: 3; left: 0; top: 0; width: 30px; height: 30px; transform-origin: 5px 3px; pointer-events: none; fill: #fff; stroke: #05070d; stroke-width: 1.4; stroke-linejoin: round; filter: drop-shadow(0 4px 8px #000); }
+#game .pointer.pressed { fill: #baf7ef; }
+#game .pointer[hidden] { display: none; }
+#game .wires text { fill: #e6edf7; stroke: #05070d; stroke-width: 5px; paint-order: stroke; font-size: 14px; text-anchor: middle; font-variant-numeric: tabular-nums; }
+#game .threshold:disabled { cursor: default; border-color: transparent; }
+#game .locked .neuron { cursor: default; }
+#game .cell { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+#game .threshold {
+  appearance: none; pointer-events: auto; cursor: pointer; font: inherit; font-size: 13px; line-height: 1; white-space: nowrap; color: #ffd9a3;
+  padding: 7px 11px; border-radius: 99px; border: 1px solid #6b4c20; background: #1c1409; font-variant-numeric: tabular-nums;
+}
+#game .threshold:hover { border-color: var(--mid); }
+#game :is([data-size='s'], [data-size='row'], [data-size='xs']) .cell .label { display: none; }
+#game .locked .threshold { opacity: .6; cursor: default; }
+#game :is([data-size='s'], [data-size='row'], [data-size='xs']) .threshold { font-size: 12px; padding: 5px 9px; }
+
+#game .wires path { fill: none; stroke: var(--help); stroke-linecap: round; }
+#game .wire.block path { stroke: var(--block); }
+#game .wire .glow { stroke-width: calc(var(--w) * 1px + 10px); filter: blur(5px); opacity: .3; transition: opacity .2s; }
+#game .wire .line { stroke-width: calc(var(--w) * 1px); opacity: .75; }
+#game .wire .core-line { stroke: #dfeaff; stroke-width: calc(var(--w) * .34px); opacity: .28; transition: opacity .2s; }
+#game .wire.block .core-line { stroke: #ffe3ea; }
+#game .wire:is(.live, .won) .core-line { opacity: .95; }
+#game .wire.won .glow { animation: glory 1.5s ease-out; }
+@keyframes glory { 0%, 60% { opacity: 1; stroke-width: calc(var(--w) * 1px + 17px); } 25% { opacity: .5; stroke-width: calc(var(--w) * 1px + 10px); } }
+#game .wire.block :is(.line, .core-line) { stroke-dasharray: 9 calc(8px + var(--w) * 1px); }
+#game .wire .hit, #game .wire.block .hit { stroke: transparent; stroke-width: 30px; pointer-events: stroke; cursor: pointer; outline: none; }
+#game .locked .wire .hit { pointer-events: none; }
+#game .wire:hover .glow, #game .wire.live .glow { opacity: .75; }
+#game .wire.live .line, #game .wire:hover .line, #game .wire.selected .line { opacity: 1; }
+#game .wire.selected .glow, #game .wire:has(.hit:focus-visible) .glow { opacity: 1; }
+#game .wires .preview { stroke: var(--node); stroke-width: 2.5; stroke-dasharray: 2 9; }
+
+#game .wire-menu {
+  position: absolute; z-index: 2; translate: -50% -50%; display: flex; gap: 4px; padding: 4px; border-radius: 16px;
+  background: #0d1422; border: 1px solid #33456a; box-shadow: 0 14px 40px -8px #000;
+}
+#game .wire-menu [hidden], #game .wire-menu[hidden] { display: none !important; }
+#game .wire-menu button {
+  appearance: none; cursor: pointer; min-width: 40px; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid transparent;
+  background: #17223a; color: var(--text); font: 500 14px/1 'Outfit Variable', system-ui, sans-serif;
+}
+#game .wire-menu button:hover { background: #223153; }
+#game .wire-menu [data-sign] { min-width: 88px; color: #cfe0ff; border-color: var(--help); }
+#game .wire-menu [data-sign].block { color: #ffd3dc; border-color: var(--block); }
+#game .wire-menu .strength { display: flex; gap: 2px; }
+#game .wire-menu .strength button { padding: 0 9px; }
+#game .wire-menu .strength i { display: block; width: 20px; border-radius: 4px; background: #7d8fb0; }
+#game .wire-menu .strength [aria-pressed='true'] { background: #26375c; border-color: #9fc0ff; }
+#game .wire-menu .strength [aria-pressed='true'] i { background: #fff; }
+#game .wire-menu .remove { background: #2a0d18; color: #ffd3dc; }
+#game .wire-menu .remove:hover { background: #4a1427; }
+#game .hint { position: absolute; inset: auto 0 0; margin: 0; padding: 0 24px 16px; text-align: center; text-wrap: balance; font-size: 14px; line-height: 1.35; color: var(--muted); pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) { #game .neuron .core::after, #game .wire.won .glow { animation: none; } #game .neuron.spot .core { animation: none; border-color: #fff; box-shadow: 0 0 0 7px rgb(56 225 208 / .28); } }
+@media (max-width: 819px), (max-height: 520px) {
+  #game:not([data-mode='lab']) .network { --hint: 40px; }
+  #game .cols { inset-block-start: 0; }
+  #game .col h2 { display: none; }
+  #game:not([data-mode='lab']) .hint { font-size: 11.5px; line-height: 1.25; padding: 0 12px 6px; }
+}
+@media (max-height: 520px) and (max-width: 819px) { /* long names next to the neurons would push the other side out */
+  #game[data-mode='wire'] [data-size='row'] .neuron .label { white-space: normal; max-width: 72px; line-height: 1.1; }
+  #game[data-mode='wire'] [data-size='row'] .neuron.sense .label { text-align: right; }
+}

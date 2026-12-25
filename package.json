@@ -1,0 +1,28 @@
+{
+  "name": "bunny-brain",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "A puzzle game about neural networks",
+  "homepage": "https://juliussidon.com/en/game/",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node scripts/csp.mjs",
+    "preview": "astro preview",
+    "test": "vitest run --testTimeout 30000",
+    "check:game": "node scripts/check-game.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/outfit": "5.3.1",
+    "astro": "7.5.2",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.188.0",
+    "playwright-core": "1.66.1",
+    "vitest": "5.1.2"
+  }
+}

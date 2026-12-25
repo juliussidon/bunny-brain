@@ -1,0 +1,354 @@
+---
+// "Bunny Brain": page shell of the game. All logic lives in src/game/.
+// The game has one fixed look and ignores the light/dark switch on purpose.
+import { ROUTES, UI, type Lang } from '../data/site';
+import { CHAPTERS, LEVELS } from '../game/levels';
+import { UI_TEXT } from '../game/ui/texts';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const other: Lang = lang === 'de' ? 'en' : 'de';
+const t = UI_TEXT[lang];
+/** Each chapter of the map has its own meadow: light, shade, and the colour of its sign. */
+const TURF = [['#9bd45f', '#5fa842', '#2f6d2c'], ['#6fd0b4', '#3b9c86', '#17604f'], ['#ffc765', '#d9923a', '#80490c'], ['#b9a2f2', '#8267cc', '#4c3596'], ['#ff9fb8', '#d9668a', '#8f2749']];
+---
+<main id="game" data-lang={lang} data-state="editing" data-screen="title" data-veil="shut">
+  <header class="bar">
+    <div class="brand">
+      <h1>Bunny Brain</h1>
+      <p>{t.subtitle}</p>
+    </div>
+    <button type="button" class="pick" data-levels popovertarget="level-list" aria-label={t.levels}>
+      <span data-level-number></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+    </button>
+    <div id="level-list" class="level-list" popover aria-label={t.levels}>
+      <div class="map-head"><strong>{t.levels}</strong><span class="count"><svg viewBox="0 0 30 40" aria-hidden="true"><use href="#map-carrot"/></svg><span data-carrots></span></span>
+        <button type="button" class="shut" popovertarget="level-list" popovertargetaction="hide" aria-label={t.close}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="map" data-map>
+        <svg class="trail" aria-hidden="true"><path/><path class="walked"/></svg>
+      {CHAPTERS.map((c, i) => (
+        <section style={`--turf: ${TURF[i][0]}; --shade: ${TURF[i][1]}; --sign: ${TURF[i][2]}`}>
+          {LEVELS.filter((l) => l.id >= c.from && l.id < (CHAPTERS[i + 1]?.from ?? Infinity)).map((l) => (
+            <button type="button" data-level={l.id} aria-label={`${t.level} ${l.id}: ${l.title[lang]}`}>
+              {l.id === c.from && <em>{c.title[lang]} <small data-chapter></small></em>}
+              <i><svg viewBox="0 0 100 76" aria-hidden="true"><use href="#map-island"/><use href={`#map-${['tree', 'shroom', 'bush'][l.id % 3]}`}/><use class="prize" href="#map-carrot" x="50" y="-6" width="24" height="34"/><use class="here" href="#map-mochi" x="28" y="-13" width="32" height="42"/></svg><b>{l.id}</b></i>
+              <span>{l.title[lang]}</span>
+            </button>
+          ))}
+        </section>
+      ))}
+      </div>
+      <button type="button" class="forget" data-forget>{t.forget}</button>
+      <svg class="shapes" aria-hidden="true">
+        <symbol id="map-island" viewBox="0 0 100 76">
+          <path d="M9 31c3 10 12 14 18 24 3 5 7 4 11 9 4 6 9 10 13 10s7-6 10-10c4-5 9-4 12-9 5-10 15-14 18-24z" fill="#9a6440"/><path d="M50 40l1 34c4 0 7-6 10-10 4-5 9-4 12-9 5-10 15-14 18-24z" fill="#7d4c30"/>
+          <ellipse cx="50" cy="32" rx="44" ry="17" fill="var(--shade)"/><ellipse cx="50" cy="28" rx="44" ry="17" fill="var(--turf)"/><ellipse cx="42" cy="22" rx="27" ry="7" fill="#fff" opacity=".2"/>
+        </symbol>
+        <symbol id="map-tree" viewBox="0 0 100 76"><path d="M20 27v-9h4v9z" fill="#8a5a3a"/><circle cx="22" cy="9" r="9" fill="var(--shade)"/><circle cx="19" cy="6" r="6" fill="var(--turf)"/></symbol>
+        <symbol id="map-shroom" viewBox="0 0 100 76"><path d="M19 26v-7h6v7z" fill="#fff3df"/><path d="M13 20c0-12 18-12 18 0z" fill="#f4553f"/><circle cx="19" cy="15.500" r="1.600" fill="#fff"/><circle cx="25" cy="16.500" r="1.400" fill="#fff"/></symbol>
+        <symbol id="map-bush" viewBox="0 0 100 76"><circle cx="18" cy="21" r="6" fill="var(--shade)"/><circle cx="27" cy="21" r="6.500" fill="var(--shade)"/><circle cx="22" cy="17" r="7" fill="var(--shade)"/><circle cx="20" cy="15" r="4" fill="var(--turf)"/></symbol>
+        <symbol id="map-carrot" viewBox="0 0 30 40"><path d="M15 14c-1-6-6-8-9-9 1 5 4 8 9 9zM15 14c0-6 1-10 1-13 3 4 3 9-1 13zM15 14c1-5 5-8 10-8-1 5-5 8-10 8z" fill="#3fae5a"/><path d="M6 17c0-6 18-6 18 0 0 8-6 18-9 22-3-4-9-14-9-22z" fill="#ff8a3c"/><path d="M8 21h6M17 26h5M11 30h5" stroke="#dd6a1f" stroke-width="1.500" stroke-linecap="round" fill="none"/></symbol>
+        <symbol id="map-mochi" viewBox="0 0 32 42"><g fill="#fffaf2" stroke="#c9b8a8" stroke-width="1"><path d="M11 15C7 8 8 1 11 1s4 8 3 13zM21 15c4-7 3-14 0-14s-4 8-3 13z"/><ellipse cx="16" cy="34" rx="8" ry="7.500"/><ellipse cx="16" cy="20" rx="10" ry="8.500"/></g><path d="M9 28c4 3 10 3 14 0l1 2.500c-5 3-11 3-16 0z" fill="#ff5f3a"/><circle cx="12" cy="20" r="1.700" fill="#1c1a22"/><circle cx="20" cy="20" r="1.700" fill="#1c1a22"/><path d="M14.800 22.500h2.400L16 24z" fill="#ee8d8c"/></symbol>
+      </svg>
+    </div>
+    <button type="button" class="skip" data-skip aria-label={t.skip}><span>{t.skip}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l8 6-8 6zM18 6v12"/></svg></button>
+    <nav class="links">
+      <a href={ROUTES.home[lang]}>{UI[lang].back}</a>
+      <a href={ROUTES.imprint[lang]}>{UI[lang].imprint}</a>
+      <a href={ROUTES.privacy[lang]}>{UI[lang].privacy}</a>
+      <a href={ROUTES.game[other]} hreflang={other} lang={other} aria-label={UI[lang].switchLangLabel}>{UI[lang].switchLang}</a>
+    </nav>
+  </header>
+  <section class="side" aria-label={t.network}>
+    <div class="message">
+      <div data-message aria-live="polite"></div>
+      <div class="helpers">
+        <button type="button" data-task>{t.task}</button>
+        <button type="button" data-tip>{t.tip}</button>
+        <button type="button" class="skip-small" data-skip>{t.skipShort}</button>
+        <button type="button" class="next" data-next hidden>{t.next}</button>
+      </div>
+    </div>
+    <div class="network" data-network></div>
+    <div class="lab" data-lab hidden></div>
+  </section>
+  <section class="world" data-world aria-label={t.world}></section>
+  <footer class="controls" data-controls>
+    <button type="button" class="run" data-run><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/></svg><span data-run-label>{t.run}</span></button>
+    <button type="button" data-step><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12l8.500-6zM17.500 6v12"/></svg><span data-step-label>{t.step}</span></button>
+    <button type="button" data-speed aria-label={t.speed}>1×</button>
+    <button type="button" data-test hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>{t.test}</button>
+    <button type="button" data-reset><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.300-5.200M7 3v4h4"/></svg><span data-reset-label>{t.toStart}</span></button>
+    <button type="button" class="clear" data-clear aria-label={t.clear}><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>{t.clear}</span></button>
+  </footer>
+  <section class="title" data-title aria-label={t.title}>
+    <div class="welcome" data-welcome>
+      <p class="logo" aria-label="Bunny Brain"><span aria-hidden="true">Bunny</span> <span aria-hidden="true">Brain</span></p>
+      <svg class="logo-wire" viewBox="0 0 420 44" aria-hidden="true"><path d="M26 22C130 -8 150 54 210 22S330 -6 394 22"/><path class="spark" pathLength="100" d="M26 22C130 -8 150 54 210 22S330 -6 394 22"/><circle cx="26" cy="22" r="10"/><circle class="mid" cx="210" cy="22" r="10"/><circle cx="394" cy="22" r="10"/></svg>
+      <p class="sub">{t.subtitle}</p>
+      <div class="enter">
+        <button type="button" class="run" data-play><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/></svg><span data-play-label>{t.play}</span></button>
+        <button type="button" data-who hidden>{t.who}</button>
+      </div>
+    </div>
+    <div class="speech" data-speech hidden><p aria-live="polite"></p><button type="button" class="run" data-speech-next>{t.more}</button></div>
+  </section>
+  <div class="veil" aria-hidden="true">
+    <i></i><i></i>
+    <div class="hopper">
+      <svg class="runner" viewBox="0 0 32 42"><use href="#map-mochi"/></svg><span class="shadow"></span>
+      <svg class="dots" viewBox="0 0 120 20"><path d="M10 10h100"/><circle cx="10" cy="10" r="7"/><circle cx="60" cy="10" r="7"/><circle cx="110" cy="10" r="7"/></svg>
+    </div>
+  </div>
+  <dialog class="card" data-card aria-labelledby="card-title">
+    <p class="card-level" data-card-level></p>
+    <h2 id="card-title"></h2>
+    <dl>
+      <div class="goal"><dt>{t.goal}</dt><dd data-card-goal></dd></div>
+      <div class="idea"><dt>{t.idea}</dt><dd data-card-idea></dd></div>
+    </dl>
+    <button type="button" class="run" data-card-close autofocus>{t.start}</button>
+  </dialog>
+</main>
+
+<script>
+  import { mountGame } from '../game/ui/app';
+  const root = document.getElementById('game');
+  if (root) mountGame(root, root.dataset.lang === 'en' ? 'en' : 'de');
+</script>
+
+<style>
+  #game {
+    --bg: #05070d; --line: #1b2536; --text: #e6edf7; --muted: #93a4bf;
+    --help: #4d8dff; --node: #38e1d0; --block: #ff6b8a; --mid: #ffb454;
+    position: fixed; inset: 0; color-scheme: dark; background: var(--bg); color: var(--text);
+    display: grid; grid-template: auto minmax(0, 1fr) auto / 1fr 1fr;
+    grid-template-areas: 'bar bar' 'side world' 'controls controls';
+    font: 400 16px/1.45 'Outfit Variable', system-ui, sans-serif;
+  }
+  .bar { grid-area: bar; display: flex; align-items: center; gap: 12px 28px; padding: 10px 20px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.15; }
+  .brand p { margin: 0; font-size: 13px; line-height: 1.25; color: var(--muted); }
+  .pick { gap: 6px; white-space: nowrap; }
+  .pick svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .skip { gap: 8px; margin-left: -16px; white-space: nowrap; color: var(--muted); }
+  .skip svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #game .skip-small { display: none; }
+  #level-list { inset: 74px auto auto 20px; margin: 0; width: min(1080px, calc(100vw - 40px)); box-sizing: border-box; max-height: calc(100dvh - 90px); overflow: hidden auto; padding: 0 20px 8px; border: 1px solid #ffffff80; border-radius: 22px; color: #12324a; box-shadow: 0 24px 70px -10px #000;
+    background: radial-gradient(60% 34% at 88% 0%, #fffbe6 0%, #fff6d400 100%), radial-gradient(26% 9% at 18% 26%, #ffffffb0, #fff0), radial-gradient(30% 9% at 78% 52%, #ffffff9c, #fff0), radial-gradient(34% 10% at 24% 80%, #ffffffb0, #fff0), linear-gradient(#79c3e8, #a9dcec 48%, #d9f0ec 82%, #eef7e4); }
+  .map-head { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 16px; margin: 0 -20px; padding: 10px 14px 10px 24px; background: linear-gradient(#79c3e8 72%, #79c3e800); }
+  .map-head strong { font-size: 19px; font-weight: 600; }
+  .count { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .count svg { width: 17px; height: 23px; }
+  #game :global(.level-list .shut) { margin-left: auto; width: 40px; min-height: 40px; padding: 0; justify-content: center; border-radius: 50%; background: #ffffff8c; color: #12324a; }
+  #game :global(.level-list .shut:hover) { background: #fff; }
+  .shut svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+  .shapes { position: absolute; width: 0; height: 0; }
+  .map { position: relative; }
+  .trail { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .trail path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0.1 12; opacity: .9; }
+  .trail .walked { stroke: #ff9a4d; stroke-width: 5; stroke-dasharray: none; opacity: 1; }
+  #game :global(.level-list [data-level]) { position: absolute; translate: -50% -50%; width: calc(var(--cell) - 4px); min-height: 0; padding: 0 2px 3px; gap: 0; flex-direction: column; justify-content: center; text-align: center; border: 0; border-radius: 16px; background: none; color: #12324a; line-height: 1.15; }
+  #game :global(.level-list [data-level]:hover:not([aria-disabled='true'])) { background: none; }
+  .map i { position: relative; display: block; width: 82px; transition: translate .2s; }
+  .map button:hover i { translate: 0 -4px; }
+  .map i svg { display: block; width: 100%; overflow: visible; }
+  .map b { position: absolute; left: 0; right: 0; top: 36%; font-size: 17px; font-weight: 700; font-style: normal; line-height: 1; color: #fff; text-shadow: 0 1px 2px #0008, 0 0 5px #0006; font-variant-numeric: tabular-nums; }
+  .map button > span { margin-top: -4px; font-size: 14px; font-weight: 500; text-wrap: balance; text-shadow: 0 0 4px #ffffffc0, 0 0 8px #ffffffa0; }
+  .map em { position: absolute; z-index: 2; bottom: calc(100% + 5px); left: 50%; translate: -50%; width: max-content; padding: 4px 11px 5px; border-radius: 99px; background: var(--sign); color: #fff; font-style: normal; font-size: 13px; font-weight: 600; line-height: 1.2; }
+  .map small { font-size: 12px; font-weight: 400; margin-left: 4px; }
+  .prize, .here { display: none; }
+  .map button:global(.solved) .prize, .map button[aria-current] .here { display: block; }
+  .map button[aria-current] i { filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 10px #fff); }
+  #game :global(.level-list .forget) { width: 100%; justify-content: center; min-height: 40px; margin-top: 6px; font-size: 14px; color: #1f4a66; }
+  #game :global(.level-list .forget:hover) { background: #ffffff66; border-color: transparent; }
+
+  /* title: Mochi's little island fills the whole window, the words float above it */
+  .title { display: none; }
+  #game[data-screen='title'] .title { display: grid; justify-items: center; align-content: start; position: fixed; inset: 0; z-index: 4; padding: clamp(46px, 9vh, 104px) 20px 0; pointer-events: none; color: #12324a; }
+  #game[data-screen='title'] .world { position: fixed; inset: 0; z-index: 3; margin: 0; border-radius: 0; }
+  #game[data-screen='title'] :is(.side, .controls) { visibility: hidden; }
+  #game[data-screen='title'] .bar > :not(.links) { display: none; }
+  #game[data-screen='title'] .bar { position: fixed; z-index: 5; inset: auto 0 0; border: 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); pointer-events: none; }
+  #game[data-screen='title'] .links { width: auto; margin: 0 auto; padding: 2px 16px; border-radius: 99px; background: #ffffffc4; pointer-events: auto; }
+  #game[data-screen='title'] .links a { color: #1d4a63; }
+  .welcome { text-align: center; }
+  .title p { margin: 0; }
+  .logo { font-size: clamp(50px, 9.4vw, 122px); font-weight: 700; line-height: .95; letter-spacing: -.02em; color: #fff; text-shadow: 0 .022em 0 #bfe3ee, 0 .045em 0 #8cc4d8, 0 .07em 0 #5fa3bd, 0 .16em .22em #0d3b5a66; }
+  .logo-wire { display: block; width: min(420px, 66vw); margin: 14px auto 6px; overflow: visible; }
+  .logo-wire path { fill: none; stroke: #2f7bff; stroke-width: 5; stroke-linecap: round; }
+  .logo-wire .spark { stroke: #fff; stroke-width: 7; stroke-dasharray: 7 200; animation: spark 2.6s linear infinite; }
+  .logo-wire circle { fill: #17c9b6; stroke: #fff; stroke-width: 4; }
+  .logo-wire .mid { fill: #ffa63d; }
+  @keyframes spark { from { stroke-dashoffset: 7; } 60%, to { stroke-dashoffset: -101; } }
+  .sub { font-size: clamp(16px, 1.5vw, 20px); font-weight: 500; }
+  .enter { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 20px; }
+  #game :global(.title button) { appearance: none; cursor: pointer; pointer-events: auto; min-height: 52px; padding: 0 26px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; border: 0; background: #ffffffd9; color: #12324a; font: inherit; font-size: 18px; font-weight: 600; box-shadow: 0 10px 24px -10px #0d3b5aa0; transition: translate .15s, background .15s; }
+  #game :global(.title button:hover) { translate: 0 -2px; background: #fff; }
+  #game :global(.title .run) { background: #ff7a2f; color: #2a0f00; }
+  #game :global(.title .run:hover) { background: #ff9450; }
+  .title .enter svg { width: 22px; height: 22px; }
+  .speech { position: relative; pointer-events: auto; width: min(560px, 100%); box-sizing: border-box; padding: 22px 26px; border-radius: 26px; background: #fffdf8; box-shadow: 0 22px 50px -18px #0d3b5a99; animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
+  .speech::after { content: ''; position: absolute; left: 50%; top: calc(100% - 13px); width: 26px; height: 26px; margin-left: -13px; background: inherit; border-radius: 0 0 6px; rotate: 45deg; }
+  .speech p { margin-bottom: 16px; font-size: 19px; line-height: 1.45; text-wrap: pretty; }
+  @keyframes pop { from { scale: .85; opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .logo-wire .spark, .speech { animation: none; } .logo-wire .spark { display: none; } .map i { transition: none; } }
+  /* clouds that close while a level is being built (times: see ui/veil.ts) */
+  .veil { position: fixed; inset: 0; z-index: 20; overflow: hidden; visibility: hidden; pointer-events: none; transition: visibility 0s .42s; }
+  .veil > i { --puff: 92px; position: absolute; top: -10%; bottom: -10%; width: calc(50% + var(--puff)); will-change: transform; transition: transform .42s cubic-bezier(.5, 0, .75, .4);
+    background: radial-gradient(circle at calc(100% - 72px) 50%, #f4fbfd 70px, #f4fbfd00 71px) right 0 / 100% 104px repeat-y,
+      radial-gradient(ellipse 34% 7% at 40% 24%, #ffffffd0, #fff0) left / calc(100% - 70px) 100% no-repeat, radial-gradient(ellipse 40% 8% at 22% 58%, #ffffffb8, #fff0) left / calc(100% - 70px) 100% no-repeat, radial-gradient(ellipse 36% 7% at 56% 84%, #ffffffc4, #fff0) left / calc(100% - 70px) 100% no-repeat, linear-gradient(90deg, #6fbde4, #a5daee 55%, #f4fbfd 96%) left / calc(100% - 70px) 100% no-repeat; }
+  .veil > i:first-child { left: 0; transform: translateX(-101%); }
+  .veil > i:nth-child(2) { right: 0; transform: scaleX(-1) translateX(-101%); }
+  .hopper { position: absolute; left: 50%; top: 50%; width: 120px; margin: -90px 0 0 -60px; scale: 1.15; display: grid; justify-items: center; opacity: 0; transition: opacity .16s; }
+  @media (min-width: 820px) and (min-height: 600px) { .hopper { scale: 1.5; } }
+  .runner { width: 74px; height: 97px; overflow: visible; will-change: transform; }
+  .shadow { width: 52px; height: 9px; margin-top: -4px; border-radius: 50%; background: #12324a30; will-change: transform; }
+  .dots { width: 120px; margin-top: 18px; overflow: visible; }
+  .dots path { stroke: #9cc4ff; stroke-width: 3; }
+  .dots circle { fill: #17c9b6; stroke: #fff; stroke-width: 3; }
+  #game[data-veil='shut'] .veil { visibility: visible; pointer-events: auto; transition: none; }
+  #game[data-veil='shut'] .veil > i { transition: transform .34s cubic-bezier(.2, .6, .3, 1); transform: none; }
+  #game[data-veil='shut'] .veil > i:nth-child(2) { transform: scaleX(-1); }
+  #game[data-veil='shut'] .hopper { opacity: 1; transition: opacity .16s .2s; }
+  #game[data-veil='shut'] .runner { animation: hop .62s infinite; }
+  #game[data-veil='shut'] .shadow { animation: under .62s infinite; }
+  #game[data-veil='shut'] .dots circle { animation: spot-dot 1.1s infinite; }
+  #game[data-veil='shut'] .dots circle:nth-of-type(2) { animation-delay: .18s; }
+  #game[data-veil='shut'] .dots circle:nth-of-type(3) { animation-delay: .36s; }
+  @keyframes hop { 0%, 100% { transform: translateY(0) scale(1.08, .9); animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 50% { transform: translateY(-34px) scale(.96, 1.05); animation-timing-function: cubic-bezier(.6, 0, .8, .3); } }
+  @keyframes under { 0%, 100% { transform: scale(1); } 50% { transform: scale(.55); } }
+  @keyframes spot-dot { 0%, 60%, 100% { opacity: .3; } 25% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    #game .veil > i:first-child { transform: none; } #game .veil > i:nth-child(2) { transform: scaleX(-1); }
+    #game .veil { opacity: 0; transition: opacity .25s, visibility 0s .25s; } #game[data-veil='shut'] .veil { opacity: 1; transition: opacity .2s; }
+    #game .veil :is(.runner, .shadow, circle) { animation: none !important; }
+  }
+  .links { margin-left: auto; display: flex; gap: 18px; font-size: 13px; }
+  .links a { color: var(--muted); text-decoration: none; padding: 6px 0; }
+  .links a:hover { color: var(--text); }
+
+  .side { grid-area: side; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .message { position: relative; z-index: 1; padding: 18px 286px 0 24px; min-height: 112px; }
+  .message :global(p) { max-width: 58ch; }
+  .message :global(p) { margin: 0; text-wrap: pretty; }
+  .message :global(strong) { font-weight: 600; }
+  .message :global(.win) { color: var(--node); }
+  .message :global(.fail) { color: var(--mid); }
+  .message :global(.fine) { color: var(--muted); font-size: 14px; }
+  .helpers { position: absolute; right: 24px; top: 16px; display: flex; gap: 8px; }
+  .lab { flex: none; padding: 0 24px 14px; }
+  .card { width: min(560px, calc(100vw - 28px)); max-height: calc(100dvh - 24px); overflow: auto; box-sizing: border-box; padding: 26px 30px 28px; border: 1px solid #33456a; border-radius: 24px; background: #0d1422; color: var(--text); box-shadow: 0 30px 90px -10px #000; }
+  .card::backdrop { background: rgb(3 6 12 / .62); }
+  .card p, .card h2, .card dl, .card dd { margin: 0; }
+  .card-level { color: var(--node); font-weight: 500; }
+  .card h2 { font-size: 28px; font-weight: 600; line-height: 1.2; }
+  .card dl { display: grid; gap: 16px; margin: 20px 0 26px; }
+  .card dt { font-size: 14px; font-weight: 600; }
+  .card .goal dt { color: var(--node); }
+  .card .idea dt { color: #b3a2ff; }
+  .card dd { font-size: 17px; line-height: 1.45; text-wrap: pretty; }
+  .network { flex: 1; min-height: 0; position: relative; }
+  .world { grid-area: world; position: relative; min-width: 0; min-height: 0; overflow: hidden; margin: 14px 14px 14px 0; border-radius: 22px; background: radial-gradient(70% 45% at 82% 0%, #fffbe6 0%, #fff6d400 100%), linear-gradient(#4fa9dc, #8fd0e6 45%, #cdecea 78%, #eef7e4); }
+  .world:global(.evening) { background: radial-gradient(75% 40% at 80% 62%, #ffd9a0aa 0%, #ffc58a00 100%), linear-gradient(#2b2f6e, #6a5aa3 40%, #d98aa6 74%, #ffc9a0); }
+  .world :global(canvas) { display: block; position: absolute; inset: 0; }
+  .world :global(.no-webgl) { position: absolute; inset: 0; margin: auto; height: fit-content; padding: 24px; max-width: 34ch; text-align: center; color: #fff; }
+
+  .controls { grid-area: controls; display: flex; justify-content: center; gap: 10px; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+  #game :global(:is(.controls button, .message button, .pick, .skip, .level-list button, .card button)) {
+    appearance: none; cursor: pointer; min-height: 44px; padding: 0 18px; border-radius: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    border: 1px solid #2a3850; background: #0d1422; color: var(--text); font: inherit; font-size: 15px;
+    transition: background .15s, border-color .15s;
+  }
+  #game :global(:is(.controls button, .message button, .pick, .skip, .level-list button, .card button):hover:not([aria-disabled='true'])) { border-color: #4a6188; background: #131d30; }
+  #game :global(:is(.controls button, .message button, .pick, .skip, .level-list button, .card button)[aria-disabled='true']) { opacity: .4; cursor: default; }
+  #game :global(.level-list button) { justify-content: flex-start; border-color: transparent; background: none; }
+  #game :global(.pick) { min-height: 40px; padding: 0 12px 0 16px; }
+  #game :global([hidden]) { display: none !important; }
+  #game :global(:is(.run, .message .next)) { background: var(--node); border-color: var(--node); color: #04211e; font-weight: 600; }
+  #game :global(:is(.run, .message .next):hover:not([aria-disabled='true'])) { background: #6ff0e2; border-color: #6ff0e2; }
+  .controls svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  [data-speed] { min-width: 58px; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 819px) {
+    #game { grid-template: auto 36svh minmax(0, 1fr) auto / minmax(0, 1fr); grid-template-areas: 'bar' 'world' 'side' 'controls'; }
+    .bar { flex-wrap: wrap; padding: 8px 14px; gap: 4px 14px; }
+    #game .skip { display: none; }
+    #game .skip-small:not([hidden]) { display: inline-flex; }
+    h1 { font-size: 17px; }
+    .brand p { font-size: 12px; }
+    .brand { flex: 1 1 0; min-width: 0; }
+    .pick { margin-left: auto; }
+    #level-list { inset: 58px 10px auto; width: auto; padding: 0 8px 6px; }
+    .map-head { margin: 0 -8px; padding: 8px 10px 8px 16px; }
+    .map-head strong { font-size: 17px; }
+    .map i { width: 74px; }
+    .map button > span { font-size: 12.5px; }
+    .map em { bottom: calc(100% + 9px); font-size: 12px; padding: 3px 9px 4px; }
+    .map small { font-size: 11px; }
+    .speech { padding: 16px 18px; }
+    .speech p { font-size: 16.5px; line-height: 1.4; margin-bottom: 12px; }
+    .links { order: 3; width: 100%; margin: 0; justify-content: space-between; font-size: 12px; }
+    .links a { padding: 2px 0; }
+    .message { padding: 10px 14px 0; min-height: 88px; font-size: 14px; line-height: 1.35; }
+    /* over the empty corner of the world, so the network does not move */
+    .helpers { inset: auto auto calc(100% + 10px) 12px; }
+    #game :global(.helpers button) { min-height: 40px; padding: 0 14px; font-size: 14px; }
+    .lab { padding: 0 14px 8px; }
+    .card { padding: 20px 20px 22px; }
+    .card h2 { font-size: 23px; }
+    .card dl { gap: 12px; margin: 14px 0 18px; }
+    .card dd { font-size: 15.5px; line-height: 1.4; }
+    .message :global(.fine) { font-size: 13px; }
+    .world { margin: 0; border-radius: 0; }
+    .controls svg { display: none; }
+    /* only the picture here, the name is in its label */
+    .controls .clear svg { display: block; }
+    .controls .clear span { display: none; }
+    #game :global(.controls .clear) { min-width: 44px; }
+    .controls { gap: 6px; padding-inline: 8px; }
+    #game :global(.controls button) { padding: 0 9px; font-size: 13.5px; flex: 0 1 auto; line-height: 1.15; }
+    [data-speed] { min-width: 44px; }
+  }
+  /* training needs room for the curve and the map */
+  @media (max-width: 819px) { #game[data-mode='lab'] { grid-template-rows: auto 28svh minmax(0, 1fr) auto; } }
+  /* phone upright with little height (browser bars visible) */
+  @media (max-width: 819px) and (max-height: 740px) { #game { grid-template-rows: auto 30svh minmax(0, 1fr) auto; } }
+  @media (max-width: 819px) and (max-height: 650px) {
+    #game { grid-template-rows: auto 25svh minmax(0, 1fr) auto; }
+    .message { min-height: 64px; padding-top: 6px; font-size: 13px; }
+    .controls { padding-block: 6px; }
+  }
+  @media (max-width: 819px) and (max-height: 740px) { #game[data-mode='lab'] { grid-template-rows: auto 19svh minmax(0, 1fr) auto; } }
+  /* phone held sideways: side by side again, everything compact */
+  @media (max-height: 520px) and (min-width: 560px) {
+    #game, #game[data-mode='lab'] { grid-template: auto minmax(0, 1fr) auto / 1fr 1fr; grid-template-areas: 'bar bar' 'side world' 'controls controls'; }
+    .bar { flex-wrap: nowrap; padding: 3px 14px; gap: 14px; }
+    #game .skip { display: none; }
+    #game .skip-small:not([hidden]) { display: inline-flex; }
+    h1 { font-size: 15px; white-space: nowrap; }
+    .brand p { display: none; }
+    .pick { margin-left: 0; }
+    #level-list { inset: 48px auto auto 14px; width: min(760px, calc(100vw - 28px)); max-height: calc(100dvh - 56px); }
+    #game[data-screen='title'] .title { padding-top: 12px; }
+    .logo { font-size: 46px; }
+    .logo-wire { width: 200px; margin: 6px auto 2px; }
+    .enter { margin-top: 10px; }
+    #game :global(.title button) { min-height: 44px; font-size: 16px; }
+    .speech { padding: 12px 18px; }
+    .speech p { font-size: 15px; line-height: 1.35; margin-bottom: 8px; }
+    #game :global(.pick) { min-height: 34px; }
+    .links { order: 0; width: auto; margin-left: auto; gap: 14px; font-size: 12px; white-space: nowrap; }
+    .message { min-height: 58px; padding: 6px 14px 0; font-size: 13px; line-height: 1.3; }
+    .message :global(.fine) { font-size: 12px; }
+    .helpers { inset: 16px auto auto calc(100% + 10px); }
+    #game :global(.helpers button) { min-height: 38px; padding: 0 13px; font-size: 13.5px; }
+    .lab { padding: 0 14px 6px; }
+    .card { padding: 14px 20px 16px; width: min(640px, calc(100vw - 28px)); }
+    .card dl { gap: 7px; margin: 8px 0 12px; }
+    .card h2 { font-size: 20px; }
+    .card dd { font-size: 14.5px; line-height: 1.35; }
+    .world { margin: 8px 8px 8px 0; border-radius: 16px; }
+    .controls { padding-block: 4px; }
+    #game :global(.controls button) { min-height: 40px; }
+  }
+</style>

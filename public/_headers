@@ -1,0 +1,9 @@
+# Security headers for every page (Cloudflare Workers static assets read this file).
+# The Content-Security-Policy is added at build time by scripts/csp.mjs (it needs the hashes of the inline scripts).
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Cross-Origin-Opener-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()

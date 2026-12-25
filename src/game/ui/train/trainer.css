@@ -1,0 +1,208 @@
+#game .lab { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; }
+#game .lab :is(.tools, .points) { font-size: 14px; color: var(--muted); }
+#game .lab .tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+#game .lab .tools > span { margin-right: 6px; }
+#game .lab :is(.tools, .points) button { appearance: none; cursor: pointer; min-height: 36px; min-width: 42px; padding: 0 13px; border-radius: 10px; border: 1px solid #2a3850; background: #0d1422; color: var(--text); font: inherit; }
+#game .lab :is(.tools, .points) button:hover { border-color: #4a6188; }
+#game .lab :is(.tools, .points) [aria-pressed='true'] { border-color: var(--node); background: #0f2b30; }
+#game .lab .bushes { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; }
+#game .lab .bushes p { grid-column: 1 / -1; font-size: 14px; color: var(--muted); }
+#game .lab .bushes .tools { grid-column: auto; justify-content: flex-start; flex-wrap: nowrap; }
+#game .lab .bushes .tools > span { min-width: 84px; }
+#game .lab .bushes .shroom { width: 26px; height: 26px; }
+#game .lab .bushes .shown > span, #game .lab .map.shown figcaption { color: var(--text); }
+#game .lab[data-kind='hidden'] .plot { border: 1px solid transparent; }
+#game .lab .map.shown .plot { border-color: #38e1d088 !important; }
+#game .lab[data-kind='hidden'] figcaption b { font-weight: 600; font-variant-numeric: tabular-nums; }
+#game .lab .wide { grid-column: 1 / -1; margin: 0; }
+#game .hearts { position: absolute; left: 20px; top: 18px; display: flex; gap: 6px; }
+#game .hearts[hidden] { display: none; }
+#game .hearts svg { width: 34px; height: 34px; fill: #ff5470; stroke: #fff; stroke-width: 1.4; filter: drop-shadow(0 3px 6px rgb(0 0 0 / .35)); }
+#game .hearts .lost { fill: #0d142266; stroke: #ffffff66; }
+#game .lab .answers button { min-height: 48px; padding: 0 26px; font-size: 17px; display: inline-flex; align-items: center; gap: 11px; }
+#game .lab .rule { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 18px; font-size: 15px; line-height: 1.35; }
+#game .lab p { margin: 0; }
+#game .lab .rule b { font-weight: 600; color: var(--node); }
+#game .lab .scale { display: flex; gap: 16px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+#game .lab .scale .shroom { width: 28px; height: 28px; vertical-align: -6px; }
+#game .lab .shroom { width: 40px; height: 40px; flex: none; }
+#game .lab .tray { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; align-content: center; }
+#game .lab .answers { order: 1; }
+#game .lab[data-kind='school'] .curve { grid-column: 1 / -1; }
+#game .lab .tray button { appearance: none; position: relative; cursor: pointer; display: grid; justify-items: center; padding: 3px 2px; border-radius: 10px; border: 1px solid #2a3850; background: #0d1422; color: var(--text); font: inherit; font-size: 12px; line-height: 1.3; }
+#game .lab .tray button:hover { border-color: #4a6188; }
+#game .lab[data-kind='show'] .tray [aria-pressed='true'] { border-color: var(--node); background: #0f2b30; }
+#game .lab .tray .asked { outline: 2px solid #fff; }
+#game .lab .tray i { position: absolute; right: 6px; top: 6px; }
+#game .lab .dial-step { grid-column: 1 / -1; font-size: 15px; line-height: 1.4; min-height: 42px; }
+#game .lab .dial-step b { font-weight: 600; color: var(--mid); }
+#game .lab .dials { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+#game .lab .dials label { display: grid; grid-template-columns: 1fr auto; font-size: 15px; }
+#game .lab .dials label[hidden] { display: none; }
+#game .lab .dials output { font-weight: 600; font-variant-numeric: tabular-nums; }
+#game .lab .dials :is(input, small) { grid-column: 1 / -1; }
+#game .lab .dials input { width: 100%; height: 28px; margin: 0; accent-color: var(--node); cursor: pointer; }
+#game .lab .dials small { display: flex; justify-content: space-between; font-size: 12px; line-height: 1.2; color: var(--muted); }
+#game .lab .calc { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 15px; font-variant-numeric: tabular-nums; }
+#game .lab .path { grid-column: 1 / -1; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+#game .lab .path div { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; }
+#game .lab .path :is(button, div > span) { appearance: none; display: grid; place-items: center; align-content: center; min-width: 0; height: 44px; padding: 0; border-radius: 8px; border: 1px solid #2a3850; background: #0d1422; color: var(--text); font: inherit; font-size: 13px; line-height: 1.1; }
+#game .lab .path div > span { border-color: transparent; background: #0a101b; color: var(--muted); }
+#game .lab .path button { cursor: pointer; }
+#game .lab .path button:hover { border-color: #4a6188; }
+#game .lab .path b { font-weight: 500; }
+#game .lab .path svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+#game .lab .path [aria-pressed='true'] { border-color: #ff5f3a; background: #ff5f3a; color: #1c0a04; }
+#game .lab .routes { grid-column: 1 / -1; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+#game .lab .routes div { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+#game .lab .routes button { appearance: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; height: 46px; min-width: 0; padding: 0; border-radius: 10px; border: 1px solid #2a3850; background: #0d1422; color: var(--text); font: inherit; font-size: 13px; }
+#game .lab .routes button:hover { border-color: #4a6188; }
+#game .lab .routes b { font-weight: 500; color: var(--muted); }
+#game .lab .routes svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+#game .lab .routes [aria-pressed='true'] { border-color: var(--node); background: #0f2b30; }
+#game .lab[data-kind='abroad'] .curve { grid-column: 1 / -1; }
+#game .lab .rival { grid-column: 1 / -1; font-size: 14px; color: #aab6c9; }
+#game .lab .line-rival { stroke: #8f98a8; stroke-width: 2; stroke-dasharray: 5 4; }
+#game .lab .points { align-self: center; display: grid; gap: 10px; }
+#game .lab .points div { display: grid; grid-template-columns: 1fr repeat(3, 46px); gap: 6px; align-items: center; }
+#game .lab .points button { padding: 0; }
+#game .lab .points span { color: var(--text); line-height: 1.25; }
+#game .lab figure { margin: 0; min-width: 0; }
+#game .lab figcaption { font-size: 14px; line-height: 1.4; }
+#game .lab .plot { position: relative; height: clamp(120px, 22vh, 220px); border-radius: 10px; overflow: hidden; background: #0a101b; }
+#game .lab .plot :is(canvas, svg) { display: block; width: 100%; height: 100%; }
+#game .lab .plot span { position: absolute; font-size: 11px; line-height: 1.3; color: #c2cde0; pointer-events: none; text-shadow: 0 0 3px #05070d, 0 0 3px #05070d; }
+#game .lab .x { right: 6px; bottom: 3px; }
+#game .lab .y { left: 4px; top: 4px; writing-mode: vertical-rl; rotate: 180deg; }
+#game .lab .top { left: 6px; top: 3px; }
+#game .lab .legend { margin: 3px 0 0; display: flex; gap: 14px; font-size: 13px; line-height: 1.35; color: var(--muted); font-variant-numeric: tabular-nums; }
+#game .lab .legend span { display: inline-flex; align-items: center; gap: 6px; }
+#game .lab i { flex: none; width: 10px; height: 10px; position: relative; }
+#game .lab .dot { border-radius: 50%; background: var(--node); }
+#game .lab .cross::before, #game .lab .cross::after { content: ''; position: absolute; left: -1px; top: 4px; width: 12px; height: 2px; background: var(--block); rotate: 45deg; }
+#game .lab .cross::after { rotate: -45deg; }
+#game .lab .plot path { fill: none; vector-effect: non-scaling-stroke; }
+#game .lab .grid { stroke: #1b2536; }
+#game .lab .base { stroke: #33456a; }
+#game .lab .line { stroke: var(--mid); stroke-width: 2; stroke-linejoin: round; }
+
+#game .thought { position: absolute; left: 0; top: 0; padding: 7px 14px; border-radius: 16px; background: #fff; color: #17140f; font-weight: 600; font-size: 16px; line-height: 1.3; white-space: nowrap; pointer-events: none; box-shadow: 0 8px 24px -8px rgb(0 0 0 / .5); }
+#game .thought::after { content: ''; position: absolute; left: 50%; top: calc(100% + 2px); width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+
+@media (max-width: 819px), (max-height: 520px) {
+  #game .lab { gap: 5px 12px; }
+  #game .lab :is(.tools, .points) { font-size: 12.5px; }
+  #game .lab .tools { gap: 4px; }
+  #game .lab .tools > span { margin-right: 2px; }
+  #game .lab :is(.tools, .points) button { min-height: 32px; min-width: 34px; padding: 0 8px; }
+  #game .lab .answers button { min-height: 36px; padding: 0 8px; font-size: 13px; gap: 6px; }
+  #game .lab .rule { font-size: 13px; }
+  #game .lab .scale { font-size: 12px; gap: 12px; }
+  #game .lab .scale .shroom { width: 19px; height: 19px; }
+  #game .lab .dial-step { font-size: 13px; line-height: 1.3; min-height: 34px; }
+  #game .lab .dials { gap: 12px; }
+  #game .lab .dials label { font-size: 12.5px; line-height: 1.25; }
+  #game .lab .dials input { height: 24px; }
+  #game .lab .dials small { font-size: 10.5px; }
+  #game .lab .calc { font-size: 12.5px; min-height: 28px; line-height: 1.25; gap: 6px; }
+  #game .lab .calc .shroom { width: 28px; height: 28px; }
+  #game .lab .tray { gap: 4px; }
+  #game .lab .tray button { font-size: 10px; padding: 1px; }
+  #game .lab .tray .shroom { width: 28px; height: 28px; }
+  #game .lab .tray i { right: 3px; top: 3px; scale: .8; }
+  #game .lab .path { font-size: 12.5px; gap: 3px; }
+  #game .lab .path div { gap: 2px; }
+  #game .lab .path :is(button, div > span) { height: 36px; font-size: 11px; border-radius: 6px; }
+  #game .lab .path svg { width: 15px; height: 15px; }
+  #game .lab .routes { font-size: 12.5px; gap: 3px; }
+  #game .lab .routes div { gap: 4px; }
+  #game .lab .routes button { height: 34px; gap: 3px; }
+  #game .lab .routes svg { width: 18px; height: 18px; }
+  #game .lab .rival { font-size: 12px; line-height: 1.2; }
+  #game .lab .points { gap: 4px; }
+  #game .lab .points div { grid-template-columns: 1fr repeat(3, 34px); gap: 4px; }
+  #game .lab .points button { padding: 0; }
+  #game .lab .plot { height: clamp(56px, 12vh, 100px); }
+  #game .lab:is([data-kind='show'], [data-kind='signs']) .plot { height: clamp(90px, 15vh, 130px); }
+  #game .lab :is(figcaption, .legend) { font-size: 11.5px; line-height: 1.25; }
+  #game .lab .legend { margin-top: 1px; gap: 10px; }
+  #game .thought { font-size: 13px; padding: 4px 10px; }
+  #game .hearts { left: 10px; top: 10px; gap: 4px; }
+  #game .hearts svg { width: 24px; height: 24px; }
+  #game .lab .bushes { gap: 4px 10px; }
+  #game .lab .bushes p { font-size: 12.5px; line-height: 1.2; }
+  #game .lab .bushes .tools > span { display: none; }
+  #game .lab .bushes .shroom { width: 22px; height: 22px; }
+  #game .lab .bushes .tools button { min-width: 0; flex: 1; padding: 0; }
+}
+@media (max-height: 760px) {
+  #game .lab:is([data-kind='show'], [data-kind='signs']) { grid-template-columns: 1.5fr 1fr; }
+  #game .lab .tray { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  #game .lab .tray .shroom { width: 28px; height: 28px; }
+  #game .lab .tray span { display: none; }
+  #game .lab:is([data-kind='show'], [data-kind='signs']) .plot { height: 84px; }
+  #game .lab .answers button { min-height: 34px; padding: 0 16px; font-size: 14px; }
+  #game .lab:is([data-kind='school'], [data-kind='abroad']) .curve { display: none; }
+  #game .lab[data-kind='hidden'] .plot { height: 100px; }
+  #game .lab:is([data-kind='show'], [data-kind='signs']) .legend { display: none; }
+}
+@media (max-width: 819px) and (max-height: 760px) {
+  #game .lab:is([data-kind='show'], [data-kind='signs']) figcaption { display: none; }
+  #game .lab:is([data-kind='show'], [data-kind='signs']) .plot { height: 68px; }
+  #game .lab .answers button { min-height: 30px; font-size: 13px; }
+  #game .lab:is([data-kind='hidden'], [data-kind='race']) .plot { height: 54px; }
+}
+@media (max-width: 559px) and (max-height: 843px) { #game .lab[data-kind='abroad'] .plot { height: 48px; } }
+@media (max-width: 559px) { #game .lab .routes div { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 559px) and (max-height: 600px) { #game .lab .scale { display: none; } }
+@media (max-height: 520px) and (min-width: 560px) {
+  #game .lab figcaption { display: none; }
+  #game .lab { row-gap: 2px; }
+  #game .lab .plot { height: 40px; }
+  #game .lab .tools button { min-height: 26px; }
+  #game .lab .points { gap: 2px; }
+  #game .lab .points button { min-height: 23px; }
+  #game .lab .points span { font-size: 11px; line-height: 1.05; }
+  #game .lab .rule { font-size: 12px; }
+  #game .lab .dials input { height: 16px; }
+  #game .lab:is([data-kind='show'], [data-kind='signs']) :is(.scale, .legend) { display: none; }
+  #game .lab .path :is(button, div > span) { height: 28px; }
+  #game .lab .routes button { height: 28px; }
+  #game .lab .path b { font-size: 10px; }
+  #game .lab .path svg { width: 12px; height: 12px; }
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  #game .lab[data-kind='hidden'] .plot { height: 40px; }
+  #game .lab:is([data-kind='hidden'], [data-kind='dials']) :is(.scale, .map .legend, small) { display: none; }
+  #game .lab .dial-step { font-size: 12px; line-height: 1.25; min-height: 0; }
+  #game .lab .dials label { font-size: 11.5px; }
+  #game .lab .dials label > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #game .lab .calc { min-height: 0; }
+  #game .lab .calc .shroom { width: 20px; height: 20px; }
+}
+@media (max-width: 559px) and (max-height: 600px) {
+  #game .lab .points button { min-height: 26px; }
+  #game .lab .points span { font-size: 11.5px; line-height: 1.05; }
+  #game .lab[data-kind='race'] figcaption { display: none; }
+}
+#game .lab [aria-disabled='true'] { opacity: 0.45; cursor: default; }
+@media (max-width: 559px) and (max-height: 600px) {
+  #game .lab .dial-step { font-size: 12.5px; line-height: 1.25; min-height: 0; }
+  #game .lab .calc { min-height: 0; font-size: 12.5px; }
+  #game .lab .dials small { display: none; }
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  #game .lab:has(.points) { grid-template-columns: 2.1fr 1fr; } /* names of the points in one line */
+  #game .lab[data-kind='fox'] .rival { font-size: 11px; line-height: 1.1; }
+}
+@media (max-height: 760px), (max-width: 819px) { #game .lab[data-kind='hidden'] .scale { display: none; } }
+@media (max-height: 760px) { #game .lab[data-kind='hidden'] { row-gap: 5px; } #game .lab[data-kind='hidden'] .plot { height: 84px; } }
+@media (max-width: 819px) and (max-height: 843px) { #game .lab[data-kind='hidden'] .plot { height: 60px; } }
+@media (max-width: 819px) and (max-height: 700px), (max-height: 520px) {
+  #game .lab[data-kind='hidden'] .plot { height: 44px; }
+  #game .lab[data-kind='hidden'] .legend { display: none; }
+  #game .lab .bushes .tools button { min-height: 28px; }
+}
+@media (max-width: 1240px) { #game .lab .bushes .tools > span { display: none; } }
+/* three neurons with thresholds need the room of the hint */
+@media (max-height: 600px) { #game [data-network]:has([data-threshold='h3']) .hint { display: none; } }
