@@ -49,3 +49,8 @@ export function sameNetwork(a: Network, b: Network): boolean {
   const text = (net: Network) => [...net.wires.map((w) => `${w.from}>${w.to}:${w.weight}`), ...Object.entries(net.thresholds ?? {}).filter(([, v]) => v !== 1).map(([h, v]) => `${h}=${v}`)].sort().join();
   return text(a) === text(b);
 }
+/** Can any signal get as far as an action? Without that, a run is pointless. Says nothing about whether it is a solution. */
+export function reachesAction(net: Network, actions: ActionId[]): boolean {
+  const helps = net.wires.filter((w) => w.weight > 0), into = (id: NeuronId) => helps.some((w) => w.to === id);
+  return helps.some((w) => (actions as NeuronId[]).includes(w.to) && (!/^h\d$/.test(w.from) || into(w.from)));
+}

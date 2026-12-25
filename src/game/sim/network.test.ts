@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { LEVELS } from '../levels';
-import { addWire, decide, removeWire, sameNetwork, setThreshold, setWeight, startOf } from './network';
+import { addWire, decide, reachesAction, removeWire, sameNetwork, setThreshold, setWeight, startOf } from './network';
 import type { ActionId, Network } from './types';
 
 const actions: ActionId[] = ['jump', 'walk'];
@@ -68,5 +68,18 @@ describe('resetting the connections', () => {
     expect(sameNetwork(a, { wires: [{ from: 'dry', to: 'water', weight: -1 }] })).toBe(false);
     expect(sameNetwork(a, { wires: [{ from: 'dry', to: 'cover', weight: 1 }] })).toBe(false);
     expect(sameNetwork(a, { ...a, thresholds: { h1: 2 } })).toBe(false);
+  });
+});
+
+describe('reachesAction', () => {
+  const wire = (from: string, to: string, weight = 1) => ({ from, to, weight }) as never;
+  test('a run is worth it only when a helping signal can arrive', () => {
+    const can = (...wires: never[]) => reachesAction({ wires }, ['walk', 'jump']);
+    expect(can()).toBe(false);
+    expect(can(wire('pathClear', 'walk'))).toBe(true);
+    expect(can(wire('gateClosed', 'walk', -1))).toBe(false);
+    expect(can(wire('lampLeft', 'h1'))).toBe(false);
+    expect(can(wire('h1', 'walk'))).toBe(false);
+    expect(can(wire('lampLeft', 'h1'), wire('h1', 'walk'))).toBe(true);
   });
 });

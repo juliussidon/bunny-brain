@@ -52,6 +52,7 @@ export function createTrainer(el: HTMLElement, { lang, panel, world, say, onPhas
   let token = 0;              // changes whenever something running has to stop
   let due = 0;                // steps owed to the clock
   let tests = 0, tries = 0;
+  let tested = false, turned = false; // tested since the last change? a sign turned?
   // what is learned
   let weights: Weights = BLANK, nets: Record<Bush, Mlp> = { red: hiddenStart(1), blue: hiddenStart(1) }, learner: Learner, rival: Learner, steps = 0;
   let series: { n: number; v: number; other: number }[] = [];
@@ -315,7 +316,7 @@ export function createTrainer(el: HTMLElement, { lang, panel, world, say, onPhas
     showGuess(null);
   }
   function turnSign(i: number) {
-    leaveTest();
+    leaveTest(); turned = true;
     watched = POOL[i]; world.setClose(true); world.showExample(watched);
     signs = signs.map((s, k) => (k === i ? !s : s));
     refit(); showControls(); draw(watched);
@@ -339,7 +340,7 @@ export function createTrainer(el: HTMLElement, { lang, panel, world, say, onPhas
   /** Nothing the player can give points for has any. */
   const noPoints = () => { const all = Object.keys(setup()?.choices ?? {}); return all.length > 0 && all.every((k) => !points[k as keyof Points]); };
   /** Ticks, crosses and the happy rabbit of a finished test go away as soon as the player changes something. */
-  function leaveTest() { world.reset(); setPhase('idle'); }
+  function leaveTest() { tested = false; world.reset(); setPhase('idle'); }
   function stop() { token++; leaveTest(); draw(); }
   function reset() {
     token++;
@@ -512,7 +513,7 @@ export function createTrainer(el: HTMLElement, { lang, panel, world, say, onPhas
   /** Everything the player decides, as it is when the level is opened. */
   function choices() {
     neurons = { red: 1, blue: 1 }; bush = 'red'; flags = []; routes = []; latestStage = level;
-    told = new Map(); signs = POOL.map((s, i) => (WRONG_SIGNS.includes(i) ? !s.tasty : s.tasty));
+    told = new Map(); turned = false; signs = POOL.map((s, i) => (WRONG_SIGNS.includes(i) ? !s.tasty : s.tasty));
     points = { carrot: 0, bump: 0, step: 0, ...setup()?.start };
   }
 
@@ -540,6 +541,16 @@ export function createTrainer(el: HTMLElement, { lang, panel, world, say, onPhas
       say({ text: setup() ? t.rewardTraining : t.hiddenTraining });
       if (setup()) void playAttempts(mine);
     },
+    /** What the player should press now that everything is decided. Never says whether the choice was good. */
+    next(): 'train' | 'test' | null {
+      if (phase !== 'idle' || tested) return null;
+      if (canTrain(kind)) {
+        if (!early()) return 'test';
+        return (kind === 'abroad' ? routes.length === PICK_ROUTES : kind === 'school' ? flags.length > 0 : !noPoints()) ? 'train' : null;
+      }
+      const ready = kind === 'dials' ? dialStep === DIAL_STEPS.length - 1 && dialList().filter(isRight).length >= needed('dials') : kind === 'show' ? told.size === SHOW_COUNT && asked === null : turned;
+      return ready ? 'test' : null;
+    },
     async test() {
       if (phase === 'testing') return;
       if (kind === 'race' && steps && early()) { say({ text: fill(t.raceEarly, { all: limit() }) }); return; }
@@ -547,6 +558,7 @@ export function createTrainer(el: HTMLElement, { lang, panel, world, say, onPhas
       if (kind === 'dials' && dialStep < DIAL_STEPS.length - 1) { say({ text: t.dialsFirst }); return; }
       if (kind === 'show' && told.size < SHOW_COUNT) { say({ text: t.showFirst }); return; }
       if (canTrain(kind) && !steps) { say({ text: t.untrained }); return; }
+      tested = true;
       await (setup() ? testPath() : testShrooms());
     },
   };

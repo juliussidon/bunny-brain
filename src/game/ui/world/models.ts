@@ -10,6 +10,7 @@ import type { Level, Step } from '../../sim/types';
 import { bush, hedge, LEAVES, tree, type Leaves } from './foliage';
 import { capSkin, fungus, gillSkin, stemSkin } from './fungi';
 import { blade, boulder, cliff, grass, outline, sod, turf, underside } from './island';
+import { contact, type Patch } from './ground';
 import { litSkin, shine } from './lights';
 import { glow, mesh } from './shapes';
 import { LAMP_Z, lampOffsets } from './spots';
@@ -109,6 +110,7 @@ function crate(): Group {
   const beam = (w: number, hh: number, d: number, x: number, y: number, z: number) => g.add(mesh(new RoundedBoxGeometry(w, hh, d, 3, 0.025), frame, x, y, z));
   for (const y of [0.06, size - 0.06]) for (const s of [-1, 1]) { beam(size, 0.12, 0.09, 0, y, s * (h - 0.045)); beam(0.09, 0.12, size, s * (h - 0.045), y, 0); }
   for (const x of [-1, 1]) for (const z of [-1, 1]) beam(0.11, size, 0.11, x * (h - 0.055), h, z * (h - 0.055));
+  g.add(contact([{ x: 0, y: 0, z: 0, w: 1.12 }], 0.5));
   return g;
 }
 
@@ -272,10 +274,12 @@ export function buildLand(level: Level): Land {
   group.add(instances(new SphereGeometry(0.024, 10, 8), matte('#ffc94d'), hearts));
 
   // Scenery: the rabbit's home behind the start, trees and bushes behind the path, mushrooms in front
+  const dark: Patch[] = []; // where things touch the ground
   const home = burrow(rand, wind), small = level.lamps || level.stations;
   home.position.set(small ? -0.12 : 0.55, GRASS, farScene - (small ? 1.62 : 1.55));
   if (small) home.scale.setScalar(0.82); // mushrooms and stations need the space next to it
   group.add(home);
+  dark.push({ x: home.position.x, y: GRASS, z: home.position.z + 0.05, w: small ? 2.05 : 2.5, d: small ? 1.8 : 2.2 });
   let blossoms = false; // one tree in bloom on every island is enough
   for (let x = 2.6; x < length - 0.6; x += between(1.5, 2.1)) {
     if (Math.abs(x - (level.foxAt ?? -9)) < 1 || inWater(x, farScene - 1.8, 0.5) || Math.abs(x - ledge + 0.5) < 0.5) continue;
@@ -285,10 +289,12 @@ export function buildLand(level: Level): Land {
       blossoms ||= kind === LEAVES.blossom;
       t.position.set(x, y0, farScene + between(-1.95, -1.6)); t.rotation.y = (rand() - 0.5) * 1.2;
       group.add(t);
+      dark.push({ x, y: y0, z: t.position.z, w: 1.3, d: 1.1 }, { x, y: y0, z: t.position.z, w: 0.46 }); // shade of the crown, foot of the trunk
     } else {
       const b = bush(rand, between(0.95, 1.25), rand() < 0.5 ? LEAVES.deep : LEAVES.fresh, rand() < 0.5 ? '#ffd3e2' : undefined);
       b.position.set(x, y0, farScene - 1.7);
       group.add(b);
+      dark.push({ x, y: y0, z: farScene - 1.7, w: 1.6, d: 1.15 });
     }
   }
   // Not in the training level: there, mushrooms mean something
@@ -299,14 +305,16 @@ export function buildLand(level: Level): Land {
       const m = mushroom(s, color);
       m.position.set(x + dx, GRASS, nearScene + 1.35 + dz);
       group.add(m);
+      dark.push({ x: x + dx, y: GRASS, z: nearScene + 1.35 + dz, w: 0.5 * s });
     }
   }
 
   // Beside the path: a hedge, or a low fence wherever the rabbit could step aside
-  if (left === 'hedge') for (let x = 0; x < length; x++) { const h = hedge(rand); h.position.set(x, 0, farLane - 1); h.scale.x = 1.06; group.add(h); }
+  if (left === 'hedge') for (let x = 0; x < length; x++) { const h = hedge(rand); h.position.set(x, 0, farLane - 1); h.scale.x = 1.06; group.add(h); dark.push({ x, y: GRASS, z: farLane - 1, w: 1.5, d: 1.3 }); }
   if (!level.edges && !level.stations && level.actions.some((a) => a === 'left' || a === 'right')) {
     const pale = matte('#e8cfa8'), posts: Matrix4[] = [], rails: Matrix4[] = [];
     for (const z of [farLane - 0.6, nearLane + 0.6]) for (let x = -0.5; x < length; x++) {
+      if (!inWater(x, z, 0)) dark.push({ x, y: GRASS, z, w: 0.26 });
       if (!inWater(x, z, 0)) posts.push(place(x, 0.12, z, [1, between(0.95, 1.1), 1], rand()));
       if (x < length - 1 && !inWater(x + 0.5, z, 0)) for (const y of [0.1, 0.25]) rails.push(place(x + 0.5, y + between(-0.012, 0.012), z));
     }
@@ -351,7 +359,9 @@ export function buildLand(level: Level): Land {
     });
     return { x, lily, pair };
   });
-  for (const { tile, x, z } of cells) if (tile === 'R' || tile === 'H') { const r = tile === 'R' ? rock(rand) : hedge(rand); r.position.set(x, 0, z); group.add(r); }
+  for (const { tile, x, z } of cells) if (tile === 'R' || tile === 'H') { const r = tile === 'R' ? rock(rand) : hedge(rand); r.position.set(x, 0, z); group.add(r); dark.push({ x, y: 0, z, w: tile === 'R' ? 1.15 : 1.25, d: tile === 'R' ? 1.05 : 1.2 }); }
+  for (const x of [...gates.map((g) => ({ x: g.x, z: 0 })), ...locks.map((l) => ({ x: l.x, z: laneZ(level, l.lane) }))]) for (const s of [-0.54, 0.54]) dark.push({ x: x.x - 0.5, y: GRASS, z: x.z + s, w: 0.5 });
+  group.add(contact(dark));
   // One carrot at the end of every lane
   const prizes = level.rows.map((row, lane) => {
     const z = laneZ(level, lane), prize = carrot(1.15);

@@ -2,7 +2,7 @@ import type { Kind, Lang, NeuronId } from '../sim/types';
 
 const de = {
   subtitle: 'Ein Puzzlespiel über neuronale Netze',
-  play: 'Spielen', goOn: 'Weiterspielen', who: 'Wer ist Mochi?', title: 'Startbildschirm', close: 'Schließen', carrots: '{n} von {all} Möhren',
+  play: 'Spielen', goOn: 'Weiterspielen', who: 'Wer ist Mochi?', title: 'Startbildschirm', close: 'Schließen', menu: 'Menü', carrots: '{n} von {all} Möhren',
   intro: [
     'Hallo, ich bin Mochi! Ich liebe Möhren. Nur weiß ich leider nie, wie ich hinkomme: Ich sehe Steine, Bäche und Füchse, aber mein Kopf ist noch ganz leer.',
     'Hilfst du mir? Verbinde links, was ich sehe, mit dem, was ich tun kann. So wächst mein Gehirn, ein echtes kleines neuronales Netz. Und ich komme an meine Möhre!',
@@ -63,7 +63,7 @@ const de = {
 };
 const en: typeof de = {
   subtitle: 'A neural network puzzle game',
-  play: 'Play', goOn: 'Continue', who: 'Who is Mochi?', title: 'Title screen', close: 'Close', carrots: '{n} of {all} carrots',
+  play: 'Play', goOn: 'Continue', who: 'Who is Mochi?', title: 'Title screen', close: 'Close', menu: 'Menu', carrots: '{n} of {all} carrots',
   intro: [
     'Hi, I’m Mochi! I love carrots. Sadly, I never know how to get to them: I can see rocks, streams and foxes, but my head is still completely empty.',
     'Will you help me? Connect what I see with what I can do. That is how my brain grows, a real little neural network. And I get my carrot!',

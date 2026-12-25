@@ -406,6 +406,32 @@ const checks = {
     await open(page, 23); await skip.click(); await closeCard(page); assert(await at() === 'Level 24', await at()); await skip.click(); await closeCard(page); assert(await at() === 'Level 25', await at());
     await open(page, 34); assert(await skip.isHidden(), 'the last level cannot be skipped');
   },
+  async 'the button that matters next blinks'(page) {
+    const cue = () => page.evaluate(() => [...document.querySelectorAll('[data-cue]')].map((e) => ['run', 'test', 'next'].find((k) => k in e.dataset)).join()), is = (what, ms = 0) => page.waitForFunction((w) => [...document.querySelectorAll('[data-cue]')].map((e) => ['run', 'test', 'next'].find((k) => k in e.dataset)).join() === w, what, { timeout: ms + 1500 });
+    const tint = (s) => page.evaluate((q) => getComputedStyle(document.querySelector(q)).backgroundColor, s);
+    await page.waitForTimeout(700); assert(await cue() === '', 'blinks before there is anything to run');
+    await tap(page, 'pathClear', 'walk'); await is('run'); const start = await tint('[data-run]'); await shot(page, 'cue-run');
+    await page.click('[data-run]'); assert(await cue() === '', 'blinks during the run'); await state(page, 'finished'); await is('next'); await shot(page, 'cue-next');
+    assert(await tint('[data-next]') !== start, 'start and next level have the same colour');
+    await page.click('[data-next]'); await arrive(page); await page.waitForSelector('[data-card][open]'); assert(await cue() === '', 'still blinking in the next level'); await closeCard(page); await fast(page);
+    await tap(page, 'pathClear', 'walk'); assert(await cue() === '', 'level 2 gives no time to go on wiring'); await is('run', 2500);
+    await run(page); await page.waitForTimeout(3000); assert(await cue() === '', 'blinks although nothing was changed after a failure');
+    await tap(page, 'rockAhead', 'jump'); await is('run', 2500); await page.click('[data-clear]'); await page.waitForTimeout(3000); assert(await cue() === '', 'blinks without connections');
+    await open(page, 28); await give(page, 'carrot', 5); await is('run', 1500); await page.click('[data-run]'); assert(await cue() === '', 'blinks during training'); await trained(page); await is('test');
+    await test(page, true); await is('next');
+    await open(page, 26); await page.waitForTimeout(2000); assert(await cue() === '', 'test blinks before a sign was turned'); await page.click('[data-shroom="1"]'); await is('test', 1500);
+  },
+  async 'the menu holds the links'(page) {
+    const menu = page.locator('#game-menu');
+    assert(await menu.isHidden() && await page.locator('.links').isHidden(), 'links in the way during the game');
+    for (const [width, height] of [[1440, 900], [360, 640], [667, 375]]) {
+      await page.setViewportSize({ width, height }); await page.click('[data-menu]');
+      const off = await menu.evaluate((m) => [...m.querySelectorAll('a')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth || r.bottom > innerHeight || !e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }).length);
+      assert(off === 0 && await menu.locator('a').count() === 4 && await menu.locator('a[href*="impressum"]').isVisible(), `menu at ${width}x${height}`);
+      assert(await page.evaluate(() => document.querySelector('[data-menu] svg').getBoundingClientRect().width) > 18, 'menu picture too small'); await page.keyboard.press('Escape');
+    }
+    assert(await menu.isHidden(), 'the menu does not close');
+  },
   async 'resetting the connections, and undoing it'(page) {
     const clear = page.locator('[data-clear]'), wires = () => page.locator('[data-wire]').count(), off = async () => await clear.getAttribute('aria-disabled') === 'true';
     assert(await off(), 'something to reset in an untouched level');

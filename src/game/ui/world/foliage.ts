@@ -11,12 +11,18 @@ export const LEAVES = {
   blossom: ['#c25f86', '#f297b4', '#ffdbe4'], berry: ['#256b45', '#3f9d55', '#8fd073'],
 } satisfies Record<string, Leaves>;
 
-/** One leaf: lies flat, points along +z, a little folded in the middle. */
+const RIM = 10;
+/** One leaf: round with a hint of a tip along +z, its rim bent down so that it hugs the crown. */
 function leafShape(): BufferGeometry {
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, -0.5, 0.31, 0.07, -0.08, 0, 0, 0.55, -0.31, 0.07, -0.08, 0, -0.03, 0]), 3));
-  g.setAttribute('normal', new BufferAttribute(new Float32Array(Array.from({ length: 5 }, () => [0, 1, 0]).flat()), 3)); // all alike: soft light instead of glitter
-  g.setIndex([0, 4, 1, 1, 4, 2, 2, 4, 3, 3, 4, 0]);
+  const g = new BufferGeometry(), points = [0, 0.05, 0], index: number[] = [];
+  for (let i = 0; i < RIM; i++) {
+    const a = (i / RIM) * Math.PI * 2, tip = i === 0 ? 1.16 : 1;
+    points.push(Math.sin(a) * 0.43, -0.045, Math.cos(a) * 0.5 * tip);
+    index.push(0, 1 + i, 1 + ((i + 1) % RIM));
+  }
+  g.setAttribute('position', new BufferAttribute(new Float32Array(points), 3));
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(Array.from({ length: RIM + 1 }, () => [0, 1, 0]).flat()), 3)); // all alike: soft light instead of glitter
+  g.setIndex(index);
   return g;
 }
 interface Spot { at: Vector3; out: Vector3; size: number; light: number }
@@ -25,10 +31,10 @@ function leafy(spots: Spot[], tones: Leaves, rand: Rand): InstancedMesh {
   const m = new InstancedMesh(leafShape(), new MeshStandardMaterial({ roughness: 0.75, side: DoubleSide }), spots.length);
   const [dark, middle, light] = tones.map((c) => new Color(c)), color = new Color(), turn = new Quaternion(), tilt = new Quaternion(), matrix = new Matrix4(), side = new Vector3();
   spots.forEach(({ at, out, size, light: l }, i) => {
-    side.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).multiplyScalar(0.9);
+    side.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).multiplyScalar(0.55); // nearly flat on the crown: one soft shape instead of loose scraps
     tilt.setFromUnitVectors(UP, side.add(out).normalize()); turn.setFromAxisAngle(UP, rand() * 6.28);
     m.setMatrixAt(i, matrix.compose(at, tilt.multiply(turn), new Vector3(size, size, size)));
-    const k = clamp(l + (rand() - 0.5) * 0.28);
+    const k = clamp(l + (rand() - 0.5) * 0.15);
     m.setColorAt(i, k < 0.5 ? color.lerpColors(dark, middle, k * 2) : color.lerpColors(middle, light, k * 2 - 1));
   });
   m.receiveShadow = true; // the core throws the shadow

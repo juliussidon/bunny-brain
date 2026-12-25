@@ -1,8 +1,9 @@
 import { CHAPTERS, LEVELS } from '../levels';
-import { sameNetwork, startOf } from '../sim/network';
+import { reachesAction, sameNetwork, startOf } from '../sim/network';
 import { runLevel } from '../sim/run';
 import type { Lang, Network, Run } from '../sim/types';
 import { createCoach } from './coach';
+import { createCue } from './cue';
 import { createMap } from './map';
 import { createNetworkPanel } from './network/panel';
 import { forget, load, store } from './save';
@@ -44,11 +45,25 @@ export function mountGame(root: HTMLElement, lang: Lang): void {
   const world = createWorld($('[data-world]'), lang);
   const panel = createNetworkPanel($('[data-network]'), {
     lang,
-    onChange(net) { networks.set(level.id, net); save(); before = null; showClear(); if (state !== 'editing') reset(); },
+    onChange(net) { networks.set(level.id, net); save(); before = null; showClear(); if (state !== 'editing') reset(); guide(); },
     onDid(kind) { coach.did(kind); },
   });
 
   const coach = createCoach(root, panel, lang);
+
+  // ---------- the button that matters next blinks ----------
+  const testButton = $('[data-test]');
+  let ran: Network | null = null; // the wiring of the last run: only something new is worth running
+  const cue = createCue(() => !card.open && !coach.busy() && !root.inert && !$('#level-list').matches(':popover-open'));
+  /** Blinks once the player has something to run and pauses for a moment; in level 1 straight away. */
+  function guide(delay = level.lab ? 1500 : level.id === 1 ? 0 : 2500) {
+    cue.plan(delay, () => {
+      if (level.lab) { const next = trainer.next(); return next === 'train' ? runButton : next === 'test' ? testButton : null; }
+      const net = networks.get(level.id)!;
+      return state === 'editing' && !solved.has(level.id) && net !== ran && !sameNetwork(net, startOf(level)) && reachesAction(net, level.actions) ? runButton : null;
+    });
+  }
+  for (const kind of ['click', 'change']) $('[data-lab]').addEventListener(kind, () => { if (state === 'editing') guide(); });
 
   const trainer = createTrainer($('[data-lab]'), {
     lang, panel, world, say,
@@ -57,7 +72,8 @@ export function mountGame(root: HTMLElement, lang: Lang): void {
       state = phase === 'idle' ? 'editing' : 'running';
       root.dataset.state = state;
       root.dataset.phase = phase;
-      block(runButton, phase === 'testing'); block($('[data-test]'), phase === 'testing');
+      block(runButton, phase === 'testing'); block(testButton, phase === 'testing');
+      if (phase === 'idle') guide(trainer.next() === 'test' ? 0 : undefined); else cue.clear();
       if (phase !== 'idle') coach.stop();
       $('[data-run-label]').textContent = phase === 'training' ? t.pauseTraining : t.train;
       runButton.querySelector('path')!.setAttribute('d', phase === 'training' ? PAUSE : PLAY);
@@ -98,6 +114,7 @@ export function mountGame(root: HTMLElement, lang: Lang): void {
   }
 
   function setState(next: State) {
+    cue.clear();
     state = next;
     root.dataset.state = next;
     panel.setLocked(next === 'running'); // while paused, changing a wire starts over
@@ -153,6 +170,7 @@ export function mountGame(root: HTMLElement, lang: Lang): void {
     trainer.close();
     token++;
     coach.stop();
+    ran = null;
     level = LEVELS.find((l) => l.id === id) ?? LEVELS[0];
     $('[data-level-number]').textContent = `${t.level} ${level.id}`;
     for (const b of root.querySelectorAll<HTMLElement>('[data-level]')) {
@@ -165,11 +183,12 @@ export function mountGame(root: HTMLElement, lang: Lang): void {
     speedButton.hidden = training();
     runButton.hidden = !!level.lab && !canTrain(level.lab);
     stepButton.hidden = clearButton.hidden = training(); // in training, "reset" already starts everything afresh
-    $('[data-reset-label]').textContent = training() ? t.reset : t.toStart;
+    $('[data-reset-label]').textContent = $('[data-reset]').title = training() ? t.reset : t.toStart;
     before = null; showClear();
     panel.setLevel(level, networks.get(level.id)!);
     world.setLevel(level);
     if (training()) { setState('editing'); trainer.open(level); showGoal(); } else reset();
+    guide();
   }
 
   function finish(result: Run) {
@@ -211,6 +230,7 @@ export function mountGame(root: HTMLElement, lang: Lang): void {
     );
     helpers(true);
     world.celebrate(); panel.celebrate();
+    if (next) cue.plan(0, () => nextButton);
   }
 
   async function play(single: boolean) {
@@ -218,6 +238,7 @@ export function mountGame(root: HTMLElement, lang: Lang): void {
     coach.stop();
     if (state === 'finished') reset();
     run ??= runLevel(level, networks.get(level.id)!);
+    ran = networks.get(level.id)!;
     const mine = token, current = run;
     setState('running');
     say({ kind: 'fine', text: t.running });

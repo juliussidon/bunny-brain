@@ -78,6 +78,8 @@ export function createCoach(root: HTMLElement, panel: ReturnType<typeof createNe
   onFrame(() => { if (!bubble.hidden) place(); });
 
   return {
+    /** Is a bubble on the screen? */
+    busy: () => !bubble.hidden,
     start(list: Coach[]) { steps = list; index = 0; show(); },
     stop() { if (steps.length) { steps = []; show(); } },
     /** The player has just done what the pointer shows. */

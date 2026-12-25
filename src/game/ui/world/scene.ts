@@ -7,6 +7,7 @@ import type { Lang, Level, Step } from '../../sim/types';
 import type { Shroom } from '../../train/learn';
 import { onFrame, reducedMotion, THINK } from '../clock';
 import { UI_TEXT } from '../texts';
+import { contact } from './ground';
 import { createLife, createPetals } from './life';
 import { buildLand, disposeAll, type Land } from './models';
 import { createProps } from './props';
@@ -50,6 +51,7 @@ export function createWorld(el: HTMLElement, lang: Lang) {
   scene.add(clouds.group);
 
   const rabbit = createRabbit(), lane = new Group(); // the race moves the rabbits apart a little
+  rabbit.group.add(contact([{ x: 0.02, y: 0, z: 0, w: 0.72, d: 0.66 }], 0.42)); // stays on the ground when the rabbit hops
   lane.add(rabbit.group);
   scene.add(lane);
   let rival: ReturnType<typeof createRabbit> | null = null, rivalMood: Mood = 'idle'; // the grey rabbit, race only
@@ -223,6 +225,7 @@ export function createWorld(el: HTMLElement, lang: Lang) {
       if (level.lab === 'race') {
         rival = createRabbit({ fur: '#8f98a8', light: '#c5ccd8', scarf: '#3f7bff' });
         rival.setStartLane(startLane(level));
+        rival.group.add(contact([{ x: 0.02, y: 0, z: 0, w: 0.72, d: 0.66 }], 0.42));
         const other = new Group();
         other.position.z = -0.42; lane.position.z = 0.3;
         other.add(rival.group);
