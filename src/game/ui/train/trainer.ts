@@ -92,12 +92,12 @@ export function createTrainer(el: HTMLElement, { lang, panel, world, say, onPhas
     ] };
   }
   /** What the network sees and says about one mushroom. */
-  function showGuess(s: Shroom | null) {
+  function showGuess(s: Shroom | null, aloud = true) {
     const guess = s ? chance(s) : 0;
     const texts: Partial<Record<NeuronId, string>> = s ? { size: number(s.size, 2), [kind === 'hidden' ? 'ripe' : 'red']: number(s.red, 2), always: '1', eat: percent(guess) } : {};
     if (s && kind === 'hidden') forward(nets[bushOf(s)], s).hidden.forEach((h, i) => { texts[level.hidden![i]] = number(h); });
     panel.showLearning(network(), texts, s && guess > 0.5 ? 'eat' : null);
-    world.think(s ? fill(t.thought, { p: percent(guess) }) : null);
+    world.think(s && aloud ? fill(t.thought, { p: percent(guess) }) : null);
   }
 
   // ---------- map and curve ----------
@@ -144,7 +144,7 @@ export function createTrainer(el: HTMLElement, { lang, panel, world, say, onPhas
     for (const b of BUSHES) $(`[data-error="${b}"]`)!.textContent = percent(CHECK[b].reduce((sum, s) => sum + Math.abs((s.tasty ? 1 : 0) - chance(s)), 0) / CHECK[b].length);
     $('[data-curve]')!.textContent = fill(t.practised, { n: number(steps) });
   }
-  function draw(s: Shroom | null = null) { showGuess(s); drawMap(); drawCurve(); drawError(); }
+  function draw(s: Shroom | null = null, aloud = true) { showGuess(s, aloud); drawMap(); drawCurve(); drawError(); }
 
   // ---------- the player's controls ----------
   const pressed = (selector: string, on: (b: HTMLElement) => boolean) => { for (const b of $$(selector)) b.setAttribute('aria-pressed', String(on(b))); };
@@ -379,12 +379,13 @@ export function createTrainer(el: HTMLElement, { lang, panel, world, say, onPhas
     due += (dt / 1000) * pace();
     if (due < 1) return;
     for (; due >= 1 && steps < limit(); due--) learnOne();
-    if (setup()) drawCurve(); else draw();
+    // It learns from hundreds of berries a second; the network shows one of them at a time, so its signals can be followed
+    if (setup()) drawCurve(); else draw(HIDDEN_EXAMPLES[bush][Math.floor(performance.now() / 1100) % HIDDEN_EXAMPLES[bush].length], false);
     if (steps < limit()) return;
     stop();
     say({ text: setup() ? fill(t.rewardDone, { n: steps }) : t.hiddenDone });
   });
-  const lights = (step: Step) => panel.showLearning(network(), Object.fromEntries(level.senses.filter((s) => step.senses[s]).map((s) => [s, ''])), step.action);
+  const lights = (step: Step) => panel.showLearning(network(), Object.fromEntries(level.senses.filter((s) => step.senses[s]).map((s) => [s, ''])), step.action, 260);
   /** Shows some of the attempts in the world while the others go on in the background. */
   async function playAttempts(mine: number) {
     while (mine === token) {

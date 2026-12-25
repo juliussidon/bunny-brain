@@ -1,6 +1,6 @@
 # Bunny Brain
 
-A puzzle game about neural networks that runs in your browser. **Play it: [juliussidon.com/en/game](https://juliussidon.com/en/game/)** (auf Deutsch: [juliussidon.com/spiel](https://juliussidon.com/spiel/))
+A puzzle game about neural networks that runs in your browser. **Play it: [juliussidon.com/en/games/bunny-brain](https://juliussidon.com/en/games/bunny-brain/)** (auf Deutsch: [juliussidon.com/spiele/bunny-brain](https://juliussidon.com/spiele/bunny-brain/))
 
 ![Mochi the white rabbit in front of his burrow on a floating island](picture.png)
 

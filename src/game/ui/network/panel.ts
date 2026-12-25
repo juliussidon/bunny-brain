@@ -316,6 +316,7 @@ export function createNetworkPanel(el: HTMLElement, { lang, onChange, onDid }: {
     return terms.length === 1 ? sum : `${sum} = ${number(terms.reduce((a, b) => a + b, 0))}`;
   }
   function clearLights() {
+    flow = null;
     for (const n of neurons) { n.button.classList.remove('on', 'fired', 'won'); n.sum.textContent = ''; }
     for (const { group } of paths.values()) group.classList.remove('live', 'won');
     hint.textContent = defaultHint();
@@ -332,8 +333,18 @@ export function createNetworkPanel(el: HTMLElement, { lang, onChange, onDid }: {
     return p >= 0 && p <= 1 ? [{ path: line, color: wire.weight < 0 ? BLOCK : HELP, progress: p, size: Math.min(3, Math.abs(wire.weight)) }] : [];
   };
 
+  /** Training: one example on its way through the network. `arrived` stays true while the same example is repeated. */
+  let flow: { seen: string; on: Set<NeuronId>; fired: ActionId | null; duration: number; time: number; arrived: boolean } | null = null;
+
   const stopFrames = onFrame((dt) => {
     const live: PulsePath[] = [];
+    if (flow && flow.time < flow.duration) {
+      flow.time += dt;
+      const progress = Math.min(1, flow.time / flow.duration);
+      // Bigger weight, bigger light; a weight of zero lets nothing through
+      if (progress < 1) for (const { wire, line } of paths.values()) if (flow.on.has(wire.from) && Math.abs(wire.weight) > 0.02) live.push(...pulse(wire, line, progress));
+      if (progress >= 0.9 && !flow.arrived) { flow.arrived = true; if (flow.fired) find(flow.fired).button.classList.add('fired'); }
+    }
     if (shown) {
       shown.time += dt;
       const { step, duration, time } = shown;
@@ -372,7 +383,7 @@ export function createNetworkPanel(el: HTMLElement, { lang, onChange, onDid }: {
       stopDrag();
       endDemo();
       showThresholds = [];
-      level = next; net = start; selected = null; shown = null; picked = null;
+      level = next; net = start; selected = null; shown = null; picked = null; flow = null;
       const groups: [Column, string, NeuronId[]][] = [['sense', t.senses, level.senses], ['hidden', level.id > 13 ? t.hiddenLayer : t.between, level.hidden ?? []], ['action', t.actions, level.actions]];
       neurons = groups.flatMap(([column, , ids]) => ids.map((id) => createNeuron(id, column)));
       cols.replaceChildren(...groups.filter(([, , ids]) => ids.length).map(([column, title]) => {
@@ -442,13 +453,20 @@ export function createNetworkPanel(el: HTMLElement, { lang, onChange, onDid }: {
       return { left: x - 8, right: x + 8, top: y - 8, bottom: y + 8 };
     },
     /** Training: new weights, and what the network currently sees and says. */
-    showLearning(next: Network, texts: Partial<Record<NeuronId, string>>, fired: ActionId | null) {
+    showLearning(next: Network, texts: Partial<Record<NeuronId, string>>, fired: ActionId | null, duration = 650) {
       net = next;
       renderWires();
+      const on = new Set(neurons.filter((n) => n.id in texts && (n.column === 'sense' || (n.column === 'hidden' && !texts[n.id]!.startsWith('−')))).map((n) => n.id));
+      const seen = neurons.filter((n) => n.column === 'sense' && n.id in texts).map((n) => n.id + texts[n.id]).join();
+      // While it learns, this is called many times for one example: let the light arrive before the next one sets off
+      if (!on.size || reducedMotion()) flow = null;
+      else if (flow?.seen !== seen || flow.time >= flow.duration) flow = { seen, on, fired, duration, time: 0, arrived: flow?.seen === seen && flow.arrived };
+      else Object.assign(flow, { on, fired });
+      for (const { wire, group } of paths.values()) group.classList.toggle('live', on.has(wire.from));
       for (const n of neurons) {
         n.sum.textContent = texts[n.id] ?? '';
-        n.button.classList.toggle('on', n.id in texts && (n.column === 'sense' || (n.column === 'hidden' && !texts[n.id]!.startsWith('−'))));
-        n.button.classList.toggle('fired', n.id === fired);
+        n.button.classList.toggle('on', on.has(n.id));
+        n.button.classList.toggle('fired', n.id === fired && (!flow || flow.arrived));
       }
     },
     destroy() {

@@ -4,7 +4,7 @@
   "type": "module",
   "version": "1.0.0",
   "description": "A puzzle game about neural networks",
-  "homepage": "https://juliussidon.com/en/game/",
+  "homepage": "https://juliussidon.com/en/games/bunny-brain/",
   "engines": {
     "node": ">=22.23.4"
   },

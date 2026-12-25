@@ -5,7 +5,7 @@ export const ROUTES = {
   home: { de: `${HOME}/`, en: `${HOME}/en/` },
   imprint: { de: `${HOME}/impressum/`, en: `${HOME}/en/legal-notice/` },
   privacy: { de: `${HOME}/datenschutz/`, en: `${HOME}/en/privacy/` },
-  game: { de: '/spiel/', en: '/en/game/' },
+  game: { de: '/spiele/bunny-brain/', en: '/en/games/bunny-brain/' },
 } as const;
 export const UI = {
   de: { back: 'Julius Sidon', imprint: 'Impressum', privacy: 'Datenschutz', switchLang: 'EN', switchLangLabel: 'Switch to English' },

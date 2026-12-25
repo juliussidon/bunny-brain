@@ -114,7 +114,7 @@ const shot = async (page, name) => { if (shots) await page.screenshot({ path: pa
 
 const LEVELS_ONLY = process.env.CHECK_LEVELS?.split(',').map(Number); // while fixing the layout of a few levels
 async function fits(page, url, sizes) {
-  const problems = [], keep = (width) => url === '/spiel/' && [390, 667].includes(width); // pictures of a few sizes are enough to look at
+  const problems = [], keep = (width) => url === '/spiele/bunny-brain/' && [390, 667].includes(width); // pictures of a few sizes are enough to look at
   await page.goto(base + url); await closeCard(page);
   await open(page, 2); await fast(page);
   await tap(page, 'pathClear', 'walk'); await tap(page, 'rockAhead', 'jump'); await run(page);
@@ -187,7 +187,7 @@ const checks = {
   async 'title screen, introduction and way back in'(page) {
     const title = page.locator('[data-title]'), outside = () => page.evaluate(() => [...document.querySelectorAll('.title button, .title p, .links a')].filter((e) => e.checkVisibility()).filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight || (e.matches('button, a') && !e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))); }).map((e) => e.textContent.trim()).join());
     await page.evaluate(() => localStorage.clear());
-    for (const url of ['/spiel/', '/en/game/']) for (const [width, height] of [[1440, 900], [390, 664], [360, 560], [667, 375], [844, 390]]) {
+    for (const url of ['/spiele/bunny-brain/', '/en/games/bunny-brain/']) for (const [width, height] of [[1440, 900], [390, 664], [360, 560], [667, 375], [844, 390]]) {
       await page.evaluate(() => localStorage.clear());
       await page.setViewportSize({ width, height }); await page.goto(base + url); await arrive(page);
       assert(await title.isVisible() && await page.locator('[data-who]').isHidden() && await page.locator('[data-card]').isHidden(), 'no clean title screen for a new player');
@@ -197,7 +197,7 @@ const checks = {
       await arrive(page); await page.waitForSelector('[data-card][open]');
       assert(await title.isHidden() && await page.locator('[data-card]').isVisible(), 'the introduction does not lead into level 1');
     }
-    await page.setViewportSize({ width: 1440, height: 900 }); await page.goto(base + '/spiel/'); await closeCard(page); await tap(page, 'pathClear', 'walk'); await run(page); await page.reload(); await arrive(page);
+    await page.setViewportSize({ width: 1440, height: 900 }); await page.goto(base + '/spiele/bunny-brain/'); await closeCard(page); await tap(page, 'pathClear', 'walk'); await run(page); await page.reload(); await arrive(page);
     assert((await page.locator('[data-play]').innerText()).trim() === 'Weiterspielen' && await page.locator('[data-who]').isVisible(), 'a returning player is greeted like a new one');
     await page.click('[data-play]'); await arrive(page); await page.waitForSelector('[data-card][open]'); assert( await page.locator('[data-speech]').isHidden(), 'continue does not lead straight into the game');
   },
@@ -546,7 +546,7 @@ const checks = {
     }
     assert(await page.locator('[data-wire]').count() === 1, 'no wire after two shaky taps');
   },
-  ...Object.fromEntries([['German', '/spiel/'], ['English', '/en/game/']].flatMap(([name, url]) => [[390, 844], [390, 780], [390, 664], [375, 553], [360, 640], [844, 390], [667, 375], [1440, 900], [1024, 700]]
+  ...Object.fromEntries([['German', '/spiele/bunny-brain/'], ['English', '/en/games/bunny-brain/']].flatMap(([name, url]) => [[390, 844], [390, 780], [390, 664], [375, 553], [360, 640], [844, 390], [667, 375], [1440, 900], [1024, 700]]
     .map((size) => [`fits on small screens (${name}, ${size.join('x')})`, (page) => fits(page, url, [size])]))),
   async 'reduced motion'(page) {
     await fast(page); await tap(page, 'pathClear', 'walk'); await run(page);
@@ -560,7 +560,7 @@ const checks = {
 };
 const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
 const setup = {
-  'level 2 by tapping (English, phone)': { url: '/en/game/', ctx: phone },
+  'level 2 by tapping (English, phone)': { url: '/en/games/bunny-brain/', ctx: phone },
   'reduced motion': { ctx: { reducedMotion: 'reduce' } },
   'no 3D support': { browser: flat, allow: /WebGL/i },
 };
@@ -569,7 +569,7 @@ const results = [];
 const only = process.argv[3] && new RegExp(process.argv[3]); // optional: only checks with a matching name
 const queue = Object.entries(checks).filter(([name]) => !only || only.test(name)).sort(([a], [b]) => Number(/fits|learn/.test(b)) - Number(/fits|learn/.test(a))); // longest first
 const playOne = async ([name, check]) => {
-  const { url = '/spiel/', ctx = {}, browser: b = browser, allow } = setup[name] ?? {};
+  const { url = '/spiele/bunny-brain/', ctx = {}, browser: b = browser, allow } = setup[name] ?? {};
   const context = await b.newContext({ viewport: { width: 1440, height: 900 }, ...ctx });
   const page = await context.newPage();
   page.setDefaultTimeout(8000); page.setDefaultNavigationTimeout(30000); // starting many pages at once takes a while
