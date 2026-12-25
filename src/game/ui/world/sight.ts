@@ -1,4 +1,5 @@
-// What Mochi sees lights up in the world in the moment its neuron fires: the bridge between both halves of the screen.
+// What Mochi sees is hinted at in the world in the moment its neuron fires: the bridge between both halves of the screen.
+// Keep it faint (owner, 2026-12-25): it must not draw the eye away from Mochi.
 import { Color, Group, Mesh, PlaneGeometry, PointLight, ShaderMaterial } from 'three';
 import { LEVEL_HEIGHT } from './models';
 import type { Spot } from './spots';
@@ -11,13 +12,13 @@ export function createSight() {
     const tile = new Mesh(new PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2), new ShaderMaterial({
       transparent: true, depthWrite: false, uniforms,
       vertexShader: 'varying vec2 vAt; void main() { vAt = (uv - 0.5) * 1.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      // a rounded frame that closes in on the thing, brighter towards its edge
+      // a thin, faint rounded frame, nothing inside
       fragmentShader: `uniform float uLevel, uGrow; uniform vec3 uColor; varying vec2 vAt;
         float frame(vec2 p, float half_) { vec2 q = abs(p) - half_ + 0.14; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.14; }
         void main() {
-          float d = frame(vAt, mix(0.62, 0.47, uGrow));
-          float line = 1.0 - smoothstep(0.012, 0.03, abs(d)), soft = exp(-abs(d) * 11.0) * 0.6, fill = d < 0.0 ? 0.2 : 0.0;
-          gl_FragColor = vec4(mix(uColor, vec3(0.93, 1.0, 0.98), line * 0.75), max(line, soft + fill) * uLevel);
+          float d = frame(vAt, mix(0.5, 0.47, uGrow));
+          float line = 1.0 - smoothstep(0.006, 0.02, abs(d)), soft = exp(-abs(d) * 16.0) * 0.16;
+          gl_FragColor = vec4(mix(uColor, vec3(0.93, 1.0, 0.98), line * 0.3), max(line * 0.55, soft) * uLevel);
           #include <colorspace_fragment>
         }`,
     }));
@@ -40,10 +41,10 @@ export function createSight() {
     hide() { on = false; },
     clear() { on = false; level = 0; },
     animate(dt: number, still: boolean) {
-      level += ((on ? 1 : 0) - level) * (still ? 1 : 1 - Math.exp(-dt * (on ? 16 : 7)));
+      level += ((on ? 1 : 0) - level) * (still ? 1 : 1 - Math.exp(-dt * (on ? 8 : 5)));
       grow += (1 - grow) * (still ? 1 : 1 - Math.exp(-dt * 11));
       marks.forEach(({ tile, uniforms }, i) => { tile.visible = i < shown && level > 0.01; uniforms.uLevel.value = level; uniforms.uGrow.value = grow; });
-      lamps.forEach((l, i) => { l.intensity = i < shown ? level * 4.5 * marks[i].tile.scale.x ** 2 : 0; });
+      lamps.forEach((l, i) => { l.intensity = i < shown ? level * 0.7 * marks[i].tile.scale.x ** 2 : 0; });
     },
   };
 }
