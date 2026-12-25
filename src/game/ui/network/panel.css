@@ -90,16 +90,18 @@
 #game :is([data-size='s'], [data-size='row'], [data-size='xs']) .threshold { font-size: 12px; padding: 5px 9px; }
 
 #game .wires path { fill: none; stroke: var(--help); stroke-linecap: round; }
+#game .wire { --rim: #1d3f8f; --tone: #3f7df0; --heart: #9cc3ff; }
+#game .wire.block { --rim: #7d2340; --tone: #ea5577; --heart: #ffb3c2; }
 #game .wire.block path { stroke: var(--block); }
 #game .wire .glow { stroke-width: calc(var(--w) * 1px + 10px); filter: blur(5px); opacity: .16; transition: opacity .3s; }
-#game .wire .line { stroke-width: calc(var(--w) * 1px); opacity: .62; transition: opacity .3s; }
+#game .wire .body { opacity: .66; transition: opacity .3s; }
 #game .wire.won .glow { animation: glory 1.5s ease-out; }
 @keyframes glory { 40% { opacity: .55; } }
-#game .wire.block .line { stroke-dasharray: 9 calc(8px + var(--w) * 1px); }
+#game .wire.block .layer { stroke-dasharray: 9 calc(8px + var(--w) * 1px); }
 #game .wire .hit, #game .wire.block .hit { stroke: transparent; stroke-width: 30px; pointer-events: stroke; cursor: pointer; outline: none; }
 #game .locked .wire .hit { pointer-events: none; }
 #game .wire:hover .glow, #game .wire.live .glow { opacity: .38; }
-#game .wire.live .line, #game .wire:hover .line, #game .wire.selected .line { opacity: 1; }
+#game .wire:is(.live, .won, .selected, :hover) .body { opacity: 1; }
 #game .wire.selected .glow, #game .wire:has(.hit:focus-visible) .glow { opacity: 1; }
 #game .wires .preview { stroke: var(--node); stroke-width: 2.5; stroke-dasharray: 2 9; }
 

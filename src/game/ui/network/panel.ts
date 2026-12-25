@@ -113,11 +113,19 @@ export function createNetworkPanel(el: HTMLElement, { lang, onChange, onDid }: {
       const group = document.createElementNS(SVG, 'g');
       const id = key(wire), size = Math.abs(wire.weight);
       group.setAttribute('class', `wire${wire.weight < 0 ? ' block' : ''}${id === selected ? ' selected' : ''}`);
-      group.style.setProperty('--w', String(training() ? Math.min(12, 1 + size * 1.4) : [2.5, 5, 8.5][size - 1]));
-      const [, line, hit] = ['glow', 'line', 'hit'].map((c) => {
-        const p = document.createElementNS(SVG, 'path');
-        p.setAttribute('class', c); group.append(p); return p;
-      });
+      const width = training() ? Math.min(12, 1 + size * 1.4) : [3, 5.5, 9][size - 1];
+      group.style.setProperty('--w', String(width));
+      const add = (c: string, to: SVGGElement = group) => { const p = document.createElementNS(SVG, 'path'); p.setAttribute('class', c); to.append(p); return p; };
+      add('glow');
+      // Round like a light guide: many thin layers from the dark rim to the bright middle, so no step is visible
+      const body = document.createElementNS(SVG, 'g'), layers = Math.max(3, Math.min(10, Math.round(width * 1.2)));
+      body.setAttribute('class', 'body'); group.append(body);
+      for (let i = 0; i < layers; i++) {
+        const k = i / (layers - 1), p = add('layer', body), up = Math.min(1, k / 0.5), on = Math.max(0, (k - 0.5) / 0.5);
+        p.style.strokeWidth = `${width * (1 - 0.86 * k)}px`;
+        p.style.stroke = on ? `color-mix(in oklab, var(--heart) ${Math.round(on * 100)}%, var(--tone))` : `color-mix(in oklab, var(--tone) ${Math.round(up * 100)}%, var(--rim))`;
+      }
+      const line = body.firstChild as SVGPathElement, hit = add('hit');
       hit.dataset.wire = id;
       if (training()) {
         hit.remove();
