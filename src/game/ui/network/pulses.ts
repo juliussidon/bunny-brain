@@ -39,21 +39,20 @@ export function createPulses(canvas: HTMLCanvasElement, still: boolean) {
     }
     return c;
   }
-  /** A drop of light with a long tail; stronger connections carry bigger ones. */
+  /** A soft drop of light in the colour of the connection, no white in it (owner); stronger connections carry bigger ones. */
   function pulse({ path, color, progress, size }: PulsePath) {
-    const length = path.getTotalLength(), big = 12 + size * 3.5, tail = 20, head = progress * 1.16;
+    const length = path.getTotalLength(), big = 8 + size * 2.5, tail = 14, head = progress * 1.16;
     const dot = (c: string, x: number, y: number, r: number, alpha: number) => { ctx.globalAlpha = alpha; ctx.drawImage(stamp(c), x - r, y - r, r * 2, r * 2); };
     ctx.globalCompositeOperation = 'lighter';
     for (let k = tail; k >= 0; k--) {
       const at = head - k * 0.012;
       if (at < 0 || at > 1) continue;
       const p = path.getPointAtLength(at * length), fade = 1 - k / (tail + 1);
-      dot(color, p.x, p.y, big * (0.35 + 0.65 * fade), 0.75 * fade);
-      if (k < 7) dot('#ffffff', p.x, p.y, big * 0.5 * fade, 0.8 * fade);
+      dot(color, p.x, p.y, big * (0.35 + 0.65 * fade), 0.34 * fade);
     }
     if (head > 0.96) { // splashes when it arrives
       const p = path.getPointAtLength(length), k = Math.min(1, (head - 0.96) / 0.2);
-      dot(color, p.x, p.y, big * (1 + k * 1.6), 0.8 * (1 - k));
+      dot(color, p.x, p.y, big * (1 + k * 0.8), 0.35 * (1 - k));
     }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';

@@ -114,7 +114,7 @@ export function createNetworkPanel(el: HTMLElement, { lang, onChange, onDid }: {
       const id = key(wire), size = Math.abs(wire.weight);
       group.setAttribute('class', `wire${wire.weight < 0 ? ' block' : ''}${id === selected ? ' selected' : ''}`);
       group.style.setProperty('--w', String(training() ? Math.min(12, 1 + size * 1.4) : [2.5, 5, 8.5][size - 1]));
-      const [, line, , hit] = ['glow', 'line', 'core-line', 'hit'].map((c) => {
+      const [, line, hit] = ['glow', 'line', 'hit'].map((c) => {
         const p = document.createElementNS(SVG, 'path');
         p.setAttribute('class', c); group.append(p); return p;
       });
