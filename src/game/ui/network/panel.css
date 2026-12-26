@@ -62,7 +62,7 @@
 #game .neuron:is(.on, .fired) .label { color: var(--text); }
 #game .neuron.hidden .sum { right: auto; left: 50%; translate: -50%; border-color: #8a622a; }
 #game .neuron.sense .sum { right: auto; left: 60%; }
-/* What a bubble explains: its arrow is enough (owner). Only a bubble without an arrow needs a calm frame around the thing. */
+/* What a bubble explains: its arrow is enough. Only a bubble without an arrow needs a calm frame around the thing. */
 #game:has(.coach[data-side='free']:not([hidden])) .spot:not(.neuron) { border-radius: 12px; outline: 2px solid #ffe2ad; outline-offset: 4px; }
 #game:has(.coach[data-side='free']:not([hidden])) .neuron.spot .core { border-color: #ffe2ad; }
 /* "Always on" is not a sense: own place, own shape, own colour */

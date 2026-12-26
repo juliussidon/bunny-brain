@@ -281,7 +281,7 @@ export function mountGame(root: HTMLElement, lang: Lang): void {
   const showSound = () => { const text = sound.on ? t.soundOff : t.soundOn; soundButton.title = text; soundButton.setAttribute('aria-label', text); soundButton.dataset.sound = sound.on ? 'on' : 'off'; };
   soundButton.addEventListener('click', () => { sound.toggle(); showSound(); });
   showSound();
-  /** Those that make a sound of their own, or stand for something the owner wants silent (the network). */
+  /** Those that make a sound of their own, or stand for something that stays silent on purpose (the network). */
   const OWN = '[data-run], [data-step], [data-test], [data-speech-next], [data-who], [data-play], [data-network] *';
   root.addEventListener('click', (e) => { const b = (e.target as Element).closest('button'); if (b && !b.matches(OWN) && b.getAttribute('aria-disabled') !== 'true') sound.play('button'); });
 

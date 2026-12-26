@@ -39,7 +39,7 @@ export function createPulses(canvas: HTMLCanvasElement, still: boolean) {
     }
     return c;
   }
-  /** A soft drop of light in the colour of the connection, no white in it (owner); stronger connections carry bigger ones. */
+  /** A soft drop of light in the colour of the connection, no white in it; stronger connections carry bigger ones. */
   function pulse({ path, color, progress, size }: PulsePath) {
     const length = path.getTotalLength(), big = 8 + size * 2.5, tail = 14, head = progress * 1.16;
     const dot = (c: string, x: number, y: number, r: number, alpha: number) => { ctx.globalAlpha = alpha; ctx.drawImage(stamp(c), x - r, y - r, r * 2, r * 2); };

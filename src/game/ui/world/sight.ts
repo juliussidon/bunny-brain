@@ -1,5 +1,5 @@
 // What Mochi sees is hinted at in the world in the moment its neuron fires: the bridge between both halves of the screen.
-// Keep it faint (owner, 2026-12-25): it must not draw the eye away from Mochi.
+// Keep it faint: it must not draw the eye away from Mochi.
 import { Color, Group, Mesh, PlaneGeometry, PointLight, ShaderMaterial } from 'three';
 import { LEVEL_HEIGHT } from './models';
 import type { Spot } from './spots';

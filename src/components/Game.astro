@@ -283,7 +283,7 @@ const TURF = [['#9bd45f', '#5fa842', '#2f6d2c'], ['#6fd0b4', '#3b9c86', '#17604f
   #game :global([hidden]) { display: none !important; }
   #game :global(:is(.run, .message .next)) { background: var(--node); border-color: var(--node); color: #04211e; font-weight: 600; }
   #game :global(:is(.run, .message .next):hover:not([aria-disabled='true'])) { background: #6ff0e2; border-color: #6ff0e2; }
-  /* The one button everything depends on is a small piece of the world it sets in motion: sky, clouds, meadow (owner: orange was too loud) */
+  /* The one button everything depends on is a small piece of the world it sets in motion: sky, clouds, meadow */
   #game { --sky: linear-gradient(#5fb4e2, #a5dbec 62%, #d6eeea); --cloud: #ffffffd9; --hill: #8cc665; --hill-far: #b3da82; --ink: #0d2f47; }
   #game:has(:global(.world.evening)) { --sky: linear-gradient(#4a4590, #8f6cae 48%, #e39aa8 82%); --cloud: #f3b6cf8c; --hill: #4f8a5c; --hill-far: #79a56a; --ink: #fff; }
   #game :global(.controls .run) { min-height: 56px; padding: 0 28px 4px 22px; border: 0; border-radius: 18px; color: var(--ink); font-size: 17px; box-shadow: inset 0 1px 0 #ffffff80; transition: translate .15s, filter .15s;
@@ -296,7 +296,7 @@ const TURF = [['#9bd45f', '#5fa842', '#2f6d2c'], ['#6fd0b4', '#3b9c86', '#17604f
   /* The others are a picture only; the name is read out and shows when the mouse rests on them */
   #game :global(.controls .small) { width: 46px; min-height: 46px; padding: 0; border-radius: 50%; }
   .controls .small span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  /* The button that matters next glows softly (ui/cue.ts): light only, no ring and no flashing (owner) */
+  /* The button that matters next glows softly (ui/cue.ts): light only, no ring and no flashing */
   #game :global([data-cue]) { --glow: 56 225 208; box-shadow: 0 0 22px rgb(var(--glow) / .42); animation: cue-in .9s ease-out, cue 1.9s .9s ease-in-out infinite alternate; }
   #game :global(.run[data-cue]) { --glow: 143 212 240; }
   @keyframes cue-in { from { box-shadow: 0 0 0 rgb(var(--glow) / 0); } }

@@ -1,4 +1,4 @@
-// All sounds are calculated, like the models: no files to load, no licences. The owner chose each one by ear (2026-12-26),
+// All sounds are calculated, like the models: no files to load, no licences. Each one was chosen by ear,
 // so the numbers below are settled. How loud they are next to each other is checked in synth.test.ts; new sounds are offered as samples first (scripts/make-game-sounds.mjs).
 export const RATE = 44100;
 /** Of everything together; the samples use it too, so that they sound like the game. */
