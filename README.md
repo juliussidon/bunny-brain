@@ -41,4 +41,4 @@ npm run build && npm run check:game -- screenshots   # plays the whole game in M
 
 [Astro](https://astro.build), TypeScript and [Three.js](https://threejs.org). All 3D models are made in code; there are no model or texture files. Progress is stored only in your browser.
 
-Designed by [Julius Sidon](https://juliussidon.com). Inspired by *The Farmer Was Replaced*.
+Designed by [Julius Sidon](https://juliussidon.com).
