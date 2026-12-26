@@ -225,7 +225,12 @@ export function createWorld(el: HTMLElement, lang: Lang, sound: Pick<Speaker, 'p
     once('water', (wet && p > 0.68) || (!!step.crate?.sinks && p > 0.8));
     once('gate', step.toX > step.x && step.hit !== 'lock' && shownLevel?.rows[step.toLane]?.[step.toX] === 'L');
   }
+  const kept = new Set<object>();
+  /** three.js throws away the graphics card's programs with the last thing that used them, although the next level needs
+      nearly the same ones. Preparing them again was most of the loading time, so each one counts as used for good. */
+  function keepPrograms() { for (const p of renderer?.info.programs ?? []) if (!kept.has(p)) { kept.add(p); p.usedTimes++; } }
   function setLevel(level: Level) {
+      keepPrograms();
       if (land) { scene.remove(land.group); disposeAll(land.group); }
       if (life) { scene.remove(life.group); disposeAll(life.group); }
       land = buildLand(level); shownLevel = level; special = null;
@@ -261,6 +266,7 @@ export function createWorld(el: HTMLElement, lang: Lang, sound: Pick<Speaker, 'p
       close = follow = false; hasStations = !!level.stations;
       thought.hidden = true;
       reset();
+      renderer?.compile(scene, camera); // new surfaces are prepared side by side instead of one after the other
       fit();
   }
 

@@ -1,5 +1,6 @@
 // Plays the sounds. Browsers allow that only after the first click or key, so everything starts there.
-import { cricket, crickets, RATE, SOUNDS, stream, VOLUME, type Sound, type Stereo } from './synth';
+// worker.ts calculates them once, beside the game; the picture never waits for a sound.
+import { RATE, VOLUME, type Sound } from './synth';
 
 const KEY = 'bunny-brain-sound';
 export interface Place { evening: boolean; river: boolean }
@@ -9,13 +10,20 @@ export function createSound() {
   let on = true, place: Place | null = null, context: AudioContext | null = null, master: GainNode | null = null;
   try { on = localStorage.getItem(KEY) !== 'off'; } catch { /* storage blocked: sound is on */ }
   const known = new Map<string, AudioBuffer>(), last = new Map<string, number>();
-  const LOOPS = { stream, crickets }, loops = new Map<string, { source: AudioBufferSourceNode; gain: GainNode }>();
+  const loops = new Map<string, { source: AudioBufferSourceNode; gain: GainNode }>();
   let timer = 0;
 
-  function record(name: string, make: () => Stereo): AudioBuffer {
-    let b = known.get(name);
-    if (!b) { const [l, r] = make(); b = context!.createBuffer(2, l.length, RATE); b.copyToChannel(l, 0); b.copyToChannel(r, 1); known.set(name, b); }
-    return b;
+  let asked = false, late: { name: string; at: number } | null = null; // `late` = wanted before it was ready
+  function prepare() {
+    if (asked || !on || typeof Worker === 'undefined' || typeof AudioBuffer === 'undefined') return;
+    asked = true;
+    const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data: { name, l, r } }: MessageEvent<{ name: string; l: Float32Array<ArrayBuffer>; r: Float32Array<ArrayBuffer> }>) => {
+      const b = new AudioBuffer({ length: l.length, numberOfChannels: 2, sampleRate: RATE });
+      b.copyToChannel(l, 0); b.copyToChannel(r, 1); known.set(name, b);
+      if (name === 'stream' || name === 'crickets') background();
+      if (late?.name === name) { if (running() && performance.now() - late.at < 250) emit(b); late = null; }
+    };
   }
   function emit(b: AudioBuffer, pan = 0) {
     const source = context!.createBufferSource(), side = context!.createStereoPanner();
@@ -30,8 +38,10 @@ export function createSound() {
     for (const name of ['stream', 'crickets'] as const) {
       const now = context.currentTime, old = loops.get(name);
       if (wanted[name] && !old) {
+        const b = known.get(name);
+        if (!b) continue; // starts as soon as it is ready
         const source = context.createBufferSource(), gain = context.createGain();
-        source.buffer = record(name, LOOPS[name]); source.loop = true;
+        source.buffer = b; source.loop = true;
         gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(1, now + 2);
         source.connect(gain).connect(master!); source.start(); loops.set(name, { source, gain });
       } else if (!wanted[name] && old) { loops.delete(name); old.gain.gain.cancelScheduledValues(now); old.gain.gain.setTargetAtTime(0, now, 0.15); old.source.stop(now + 1); }
@@ -40,7 +50,8 @@ export function createSound() {
   }
   function single() {
     timer = window.setTimeout(() => {
-      if (running()) { const n = Math.floor(Math.random() * 2); emit(record(`cricket${n}`, () => cricket(n)), n * 1.1 - 0.55); }
+      const n = Math.floor(Math.random() * 2), b = known.get(`cricket${n}`);
+      if (b && running()) emit(b, n * 1.1 - 0.55);
       single();
     }, 5000 + Math.random() * 6000);
   }
@@ -50,12 +61,14 @@ export function createSound() {
   }
   function wake() {
     if (!on || context || typeof AudioContext === 'undefined') return;
+    prepare();
     try { context = new AudioContext(); } catch { return; }
     master = context.createGain(); master.gain.value = VOLUME; master.connect(context.destination);
     refresh();
   }
   for (const kind of ['pointerup', 'keydown', 'click'] as const) document.addEventListener(kind, wake, true);
   document.addEventListener('visibilitychange', refresh);
+  setTimeout(prepare, 600); // when the title screen stands
 
   return {
     get on() { return on; },
@@ -64,7 +77,8 @@ export function createSound() {
       const now = performance.now();
       if (now - (last.get(name) ?? -1e9) < 90) return; // the same thing twice at once is only louder
       last.set(name, now);
-      emit(record(name, SOUNDS[name]));
+      const b = known.get(name);
+      if (b) emit(b); else late = { name, at: now };
     },
     /** What one hears in the background of this level. */
     setPlace(next: Place) { place = next; refresh(); },
