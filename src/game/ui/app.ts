@@ -9,6 +9,7 @@ import { createNetworkPanel } from './network/panel';
 import { forget, load, store } from './save';
 import { KIND_TEXT, NEURON_TEXT, UI_TEXT } from './texts';
 import { canTrain, createTrainer } from './train/trainer';
+import { createSound } from './sound/sound';
 import { createVeil } from './veil';
 import { createWorld } from './world/scene';
 
@@ -42,7 +43,9 @@ export function mountGame(root: HTMLElement, lang: Lang): void {
 
   const card = $<HTMLDialogElement>('[data-card]'), tipButton = $('[data-tip]'), taskButton = $('[data-task]'), nextButton = $('[data-next]'), skipButtons = root.querySelectorAll<HTMLElement>('[data-skip]'); // one in the bar, one for small screens
 
-  const world = createWorld($('[data-world]'), lang);
+  const sound = createSound();
+  // While it trains, dozens of attempts rush by: those stay silent
+  const world = createWorld($('[data-world]'), lang, { play: (name) => { if (root.dataset.phase !== 'training') sound.play(name); }, setPlace: sound.setPlace });
   const panel = createNetworkPanel($('[data-network]'), {
     lang,
     onChange(net) { networks.set(level.id, net); save(); before = null; showClear(); if (state !== 'editing') reset(); guide(); },
@@ -69,6 +72,7 @@ export function mountGame(root: HTMLElement, lang: Lang): void {
     lang, panel, world, say,
     onPhase(phase) {
       if (!level.lab) return;
+      if (phase !== 'idle' && state === 'editing') sound.play('start');
       state = phase === 'idle' ? 'editing' : 'running';
       root.dataset.state = state;
       root.dataset.phase = phase;
@@ -81,6 +85,7 @@ export function mountGame(root: HTMLElement, lang: Lang): void {
     },
     onWin(note) { setState('finished'); win(note); },
     onEdit() { showGoal(); },
+    onLearned() { sound.play('learned'); },
   });
   const map = createMap($('#level-list'));
   const training = () => !!level.lab;
@@ -125,6 +130,7 @@ export function mountGame(root: HTMLElement, lang: Lang): void {
 
   /** Text only (never HTML), one paragraph per line. */
   function say(...lines: { text: string; bold?: string; kind?: 'win' | 'fail' | 'fine' }[]) {
+    if (lines.some((l) => l.kind === 'fail')) sound.play('missed');
     messageBox.replaceChildren(...lines.map(({ text, bold, kind }) => {
       const p = document.createElement('p');
       if (bold) { const b = document.createElement('strong'); b.textContent = `${bold} `; if (kind) b.className = kind; p.append(b); }
@@ -229,7 +235,7 @@ export function mountGame(root: HTMLElement, lang: Lang): void {
       { kind: 'fine', text: `${note}${solved.size === LEVELS.length ? ` ${t.allSolved}` : next ? '' : ` ${t.allDone}`}` },
     );
     helpers(true);
-    world.celebrate(); panel.celebrate();
+    world.celebrate(); panel.celebrate(); sound.play('won');
     if (next) cue.plan(0, () => nextButton);
   }
 
@@ -237,6 +243,7 @@ export function mountGame(root: HTMLElement, lang: Lang): void {
     if (state === 'running') return;
     coach.stop();
     if (state === 'finished') reset();
+    if (!run) sound.play('start');
     run ??= runLevel(level, networks.get(level.id)!);
     ran = networks.get(level.id)!;
     const mine = token, current = run;
@@ -269,6 +276,15 @@ export function mountGame(root: HTMLElement, lang: Lang): void {
   speedButton.addEventListener('click', () => { speed = (speed + 1) % SPEEDS.length; speedButton.textContent = `${SPEEDS[speed]}×`; });
   for (const b of root.querySelectorAll<HTMLElement>('[data-level]')) b.addEventListener('click', () => { $('#level-list').hidePopover(); openLevel(Number(b.dataset.level)); });
 
+  // ---------- sound ----------
+  const soundButton = $('[data-sound]');
+  const showSound = () => { const text = sound.on ? t.soundOff : t.soundOn; soundButton.title = text; soundButton.setAttribute('aria-label', text); soundButton.dataset.sound = sound.on ? 'on' : 'off'; };
+  soundButton.addEventListener('click', () => { sound.toggle(); showSound(); });
+  showSound();
+  /** Those that make a sound of their own, or stand for something the owner wants silent (the network). */
+  const OWN = '[data-run], [data-step], [data-test], [data-speech-next], [data-who], [data-play], [data-network] *';
+  root.addEventListener('click', (e) => { const b = (e.target as Element).closest('button'); if (b && !b.matches(OWN) && b.getAttribute('aria-disabled') !== 'true') sound.play('button'); });
+
   // Delete progress: asks once more on the same button
   const forgetButton = $('[data-forget]');
   let sure = false;
@@ -294,7 +310,7 @@ export function mountGame(root: HTMLElement, lang: Lang): void {
   function talk() {
     if (page >= t.intro.length) { startGame(); return; }
     welcome.hidden = true; speech.hidden = false;
-    speech.querySelector('p')!.textContent = t.intro[page++];
+    speech.querySelector('p')!.textContent = t.intro[page++]; sound.play('mochi');
     speechNext.textContent = page < t.intro.length ? t.more : t.start;
     speechNext.focus({ preventScroll: true });
   }

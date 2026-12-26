@@ -1,17 +1,19 @@
 // Things that belong to single levels: everyday stations beside the path, the fox, clover and flags.
-import { CapsuleGeometry, Color, CylinderGeometry, ExtrudeGeometry, Group, Shape, ShapeGeometry, SphereGeometry, TorusGeometry } from 'three';
+import { CapsuleGeometry, Color, CylinderGeometry, ExtrudeGeometry, Group, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, type SpriteMaterial } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { keyOf } from '../../sim/run';
 import type { ActionId, Level, SenseId, Step } from '../../sim/types';
 import { badger, chipmunk, fox, hedgehog } from './animals';
 import { clump, dice, LEAVES } from './foliage';
+import { fuse } from './fuse';
 import { sod, turf } from './island';
 import { litSkin, shine, unlit } from './lights';
 import { doorKey, laneZ } from './models';
 import { BUSH_Z } from './rabbit';
-import { ball, box, clamp, cone, matte, mesh } from './shapes';
+import { ball, box, clamp, cone, haze, matte, mesh } from './shapes';
 import { mark } from './shrooms';
 import { FOX_STEP, STATION } from './spots';
+import { carrot } from './vegetables';
 
 interface Thing { group: Group; /** `k` from 0 to 1 while the rabbit acts. */ act?(action: ActionId | null, k: number, right: boolean): void; animate?(seconds: number): void }
 const FRONT = Math.PI / 2; // cones point up; this turns them towards the camera
@@ -22,19 +24,31 @@ function bush(seed: number): Group {
   return g;
 }
 
+/** Loose earth: a mound with clods, so the root seems to push it up. */
+function earth(seed: number): Group {
+  const g = new Group(), rand = dice(seed);
+  g.add(ball(0.34, '#7a4f35', 0, -0.03, 0, [1.1, 0.4, 0.8]));
+  for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 0.15 + rand() * 0.21, s = 0.028 + rand() * 0.035; g.add(ball(s, ['#8a5b3e', '#6d452f', '#98694a'][i % 3], Math.cos(a) * r * 1.1, 0.105 - r * r * 0.75, Math.sin(a) * r * 0.8, [1.15, 0.75, 1])); }
+  return fuse(g);
+}
 function carrotPlant(seen: SenseId[]): Thing {
-  const group = new Group(), plant = new Group(), big = seen.includes('grown') ? 1.35 : 0.68;
-  const color = seen.includes('orange') ? '#ff8226' : '#c4d68c';
-  group.add(ball(0.34, '#7a4f35', 0, -0.03, 0, [1.1, 0.42, 0.8]));
-  plant.add(ball(0.15, color, 0, 0.2, 0, [1, 0.75, 1]), mesh(new CylinderGeometry(0.15, 0.03, 0.46, 20), matte(color), 0, -0.02, 0));
-  for (let i = 0; i < 6; i++) { const a = i * 1.05, l = mesh(new CapsuleGeometry(0.028, 0.3, 6, 10), matte(i % 2 ? '#4fae5c' : '#6cc26e'), Math.cos(a) * 0.09, 0.46, Math.sin(a) * 0.09); l.rotation.set(Math.sin(a) * 0.4, 0, -Math.cos(a) * 0.4); plant.add(l); }
+  const group = new Group(), grown = seen.includes('grown'), ripe = seen.includes('orange');
+  // The same carrot as at the goal; an unripe one is pale, a young one small
+  const plant = new Group(), root = carrot(grown ? 1.3 : 0.72, ripe ? '#ff8226' : '#cbd99a', ripe ? '#58b565' : '#7cc873', grown ? 9 : 5);
+  plant.add(root);
   if (seen.includes('worm')) {
-    const worm = mesh(new TorusGeometry(0.085, 0.036, 12, 24, Math.PI * 1.15), matte('#ff7fb0'), 0.13, 0.22, 0.13);
-    plant.add(worm, ball(0.05, '#ff7fb0', 0.215, 0.215, 0.13), ball(0.014, '#1c1a22', 0.235, 0.235, 0.17));
+    // It looks out of a hole in the shoulder
+    const worm = new Group(), pink = ['#ff8fba', '#f774a6'];
+    worm.add(ball(0.05, '#7a3b22', 0, 0, 0, [1, 1, 0.4]));
+    for (let i = 0; i < 9; i++) { const k = i / 8, a = k * 2.5; worm.add(ball(0.041 - Math.abs(k - 0.75) * 0.008, pink[i % 2], 0.085 - Math.cos(a) * 0.085, Math.sin(a) * 0.115, 0.03 + k * 0.05)); }
+    const face = new Group(); face.add(ball(0.05, '#ff9dc3', 0, 0, 0));
+    for (const s of [-1, 1]) face.add(ball(0.013, '#1c1a22', s * 0.02, 0.012, 0.043), ball(0.0045, '#ffffff', s * 0.02 + 0.004, 0.018, 0.054));
+    face.position.set(0.165, 0.055, 0.092); worm.add(face);
+    const size = grown ? 1.3 : 0.72; worm.position.set(0.05 * size, 0.015 * size, 0.165 * size); worm.scale.setScalar(1.12); plant.add(fuse(worm));
   }
-  plant.scale.setScalar(big);
-  group.add(plant);
-  return { group, act(action, k) { plant.position.y = action === 'pick' ? k * 0.75 : 0; plant.visible = !(action === 'pick' && k >= 1); } };
+  const rest = grown ? 0.2 : 0.13; plant.position.y = rest; plant.rotation.set(0.04, 0.4, -0.05);
+  group.add(earth(seen.length * 5 + (grown ? 2 : 1)), plant);
+  return { group, act(action, k) { plant.position.y = rest + (action === 'pick' ? k * 0.85 : 0); plant.visible = !(action === 'pick' && k >= 1); } };
 }
 function bed(seen: SenseId[]): Thing {
   const group = new Group(), dry = new Color('#d3ad80'), wet = new Color('#54352a');
@@ -68,7 +82,30 @@ function visitor(seen: SenseId[]): Thing {
   animal.rotation.y = -0.5; animal.scale.setScalar(1.25);
   shelter.position.set(-1.25, 0, 0.95 + BUSH_Z); // right beside the rabbit, see createProps
   group.add(animal, shelter);
-  return { group, animate(s) { animal.scale.y = 1.25 + Math.sin(s * 2.4) * 0.02; } };
+  // Whoever Mochi rightly hides from is gone in a puff of smoke before he comes out again
+  const smoke = Array.from({ length: 16 }, (_, i) => { const s = haze(['#f4f1f7', '#dcd8e6', '#ffffff'][i % 3], 1, 0); s.visible = false; group.add(s); return { s, a: i * 2.4, r: 0.12 + 0.34 * Math.sqrt(i / 16), y: 0.16 + ((i * 7) % 16) / 16 * 0.75 }; });
+  let since = -1, now = 0; // when the smoke began; -1 = not at all
+  return {
+    group,
+    act(action, k, right) {
+      if (action !== 'hide' || !right) { animal.visible = true; since = -1; for (const { s } of smoke) s.visible = false; return; }
+      if (k > 0.72 && since < 0) since = now;
+      if (k >= 1) animal.visible = false;
+    },
+    animate(s) {
+      now = s;
+      animal.scale.y = 1.25 + Math.sin(s * 2.4) * 0.02;
+      if (since < 0 || (!smoke[0].s.visible && s - since > 1)) return;
+      const age = (s - since) / 1.15, grow = 1 - (1 - clamp(age * 4)) ** 3;
+      if (age > 0.16) animal.visible = false; // hidden by now
+      for (const { s: puff, a, r, y } of smoke) {
+        puff.visible = age > 0 && age < 1;
+        puff.position.set(Math.cos(a) * r * (0.5 + grow * 0.7 + age * 0.35), y + age * 0.32, 0.12 + Math.sin(a) * r * 0.6);
+        puff.scale.setScalar(0.35 + grow * 0.6 + age * 0.35);
+        (puff.material as SpriteMaterial).opacity = clamp(age * 14) * (1 - clamp((age - 0.35) / 0.65)) * 0.95;
+      }
+    },
+  };
 }
 function letter(seen: SenseId[]): Thing {
   const group = new Group(), envelope = new Group();

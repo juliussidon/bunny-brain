@@ -16,14 +16,14 @@ export function litSkin(off: string, vertexColors = false) {
 }
 /** Halo and light on the ground around a lamp; `set` takes 0 to 1. */
 export function shine(size: number, height: number, floor: number, color = '#ffab3d') {
-  const group = new Group(), halo = glow(color, size, 0), pool = new Mesh(new PlaneGeometry(floor, floor).rotateX(-Math.PI / 2), new ShaderMaterial({
+  const group = new Group(), halo = glow(color, size, 0), air = glow(color, size * 2.3, 0) /* wide and faint: light in the evening air */, pool = new Mesh(new PlaneGeometry(floor, floor).rotateX(-Math.PI / 2), new ShaderMaterial({
     transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uColor: { value: new Color(color) }, uLevel: { value: 0 } },
     vertexShader: 'varying vec2 vAt; void main() { vAt = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform vec3 uColor; uniform float uLevel; varying vec2 vAt; void main() { float d = clamp(1.0 - length(vAt), 0.0, 1.0); gl_FragColor = vec4(uColor, d * d * uLevel); }',
   }));
-  halo.position.y = height; pool.position.y = 0.035; pool.renderOrder = 2;
+  halo.position.y = air.position.y = height; pool.position.y = 0.035; pool.renderOrder = 2;
   if (floor) group.add(pool);
-  group.add(halo);
-  return { group, set(k: number, strong = 0.4) { group.visible = k > 0.01; halo.material.opacity = k * strong; pool.material.uniforms.uLevel.value = k * 0.5; }, tint(c: Color) { halo.material.color.copy(c); pool.material.uniforms.uColor.value.copy(c); } };
+  group.add(halo, air);
+  return { group, set(k: number, strong = 0.4) { group.visible = k > 0.01; halo.material.opacity = k * strong; air.material.opacity = k * strong * 0.17; pool.material.uniforms.uLevel.value = k * 0.5; }, tint(c: Color) { halo.material.color.copy(c); air.material.color.copy(c); pool.material.uniforms.uColor.value.copy(c); } };
 }
 export const unlit = (color: string) => new MeshBasicMaterial({ color });

@@ -1,5 +1,5 @@
 // Everything leafy: trees, bushes and hedges. Real little leaves on a dark core, lighter where the sun reaches them.
-import { BufferAttribute, BufferGeometry, Color, CatmullRomCurve3, DoubleSide, Group, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, SphereGeometry, TubeGeometry, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, CatmullRomCurve3, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, SphereGeometry, TubeGeometry, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { ball, clamp, matte, mesh } from './shapes';
 
@@ -25,7 +25,8 @@ function leafShape(): BufferGeometry {
   g.setIndex(index);
   return g;
 }
-interface Spot { at: Vector3; out: Vector3; size: number; light: number }
+/** `face` = where the light thinks the leaf points: like the whole crown, so that it looks like one round shape. */
+interface Spot { at: Vector3; out: Vector3; face?: Vector3; size: number; light: number }
 const UP = new Vector3(0, 1, 0);
 function leafy(spots: Spot[], tones: Leaves, rand: Rand): InstancedMesh {
   const m = new InstancedMesh(leafShape(), new MeshStandardMaterial({ roughness: 0.75, side: DoubleSide }), spots.length);
@@ -34,9 +35,16 @@ function leafy(spots: Spot[], tones: Leaves, rand: Rand): InstancedMesh {
     side.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).multiplyScalar(0.55); // nearly flat on the crown: one soft shape instead of loose scraps
     tilt.setFromUnitVectors(UP, side.add(out).normalize()); turn.setFromAxisAngle(UP, rand() * 6.28);
     m.setMatrixAt(i, matrix.compose(at, tilt.multiply(turn), new Vector3(size, size, size)));
-    const k = clamp(l + (rand() - 0.5) * 0.15);
+    const k = clamp(l + (rand() - 0.5) * (spots[i].face ? 0.09 : 0.15));
     m.setColorAt(i, k < 0.5 ? color.lerpColors(dark, middle, k * 2) : color.lerpColors(middle, light, k * 2 - 1));
   });
+  if (spots.every((s) => s.face)) {
+    m.geometry.setAttribute('face', new InstancedBufferAttribute(new Float32Array(spots.flatMap((s) => s.face!.toArray())), 3));
+    m.material.onBeforeCompile = (s) => {
+      s.vertexShader = `attribute vec3 face;\n${s.vertexShader}`.replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n  transformedNormal = normalMatrix * face;');
+      s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = nonPerturbedNormal = normalize( vNormal );');
+    };
+  }
   m.receiveShadow = true; // the core throws the shadow
   return m;
 }
@@ -49,6 +57,7 @@ export type Blob = readonly [x: number, y: number, z: number, r: number];
 export function clump(blobs: readonly Blob[], tones: Leaves, rand: Rand, leaf = 0.15): Group {
   const g = new Group(), spots: Spot[] = [], core = matte(tones[0]);
   const low = Math.min(...blobs.map(([, y, , r]) => y - r)), high = Math.max(...blobs.map(([, y, , r]) => y + r));
+  const size = blobs.reduce((n, b) => n + b[3], 0), middle = blobs.reduce((v, [x, y, z, r]) => v.addScaledVector(new Vector3(x, y, z), r / size), new Vector3());
   for (const [x, y, z, r] of blobs) {
     g.add(mesh(new SphereGeometry(r * 0.93, 18, 14), core, x, y, z));
     const count = Math.round((r * r * 19) / (leaf * leaf));
@@ -56,7 +65,7 @@ export function clump(blobs: readonly Blob[], tones: Leaves, rand: Rand, leaf = 
       const up = 1 - (2 * (i + 0.5)) / count, a = i * 2.39996 + rand() * 0.5, w = Math.sqrt(1 - up * up);
       const out = new Vector3(Math.cos(a) * w, up, Math.sin(a) * w), at = out.clone().multiplyScalar(r * (0.95 + rand() * 0.1)).add(new Vector3(x, y, z));
       if (at.y < 0.02 || blobs.some((b) => b[0] !== x && at.distanceTo(new Vector3(b[0], b[1], b[2])) < b[3] * 0.86)) continue;
-      spots.push({ at, out, size: leaf * (0.8 + rand() * 0.5), light: 0.1 + 0.42 * ((at.y - low) / (high - low)) + 0.38 * clamp(out.y * 0.8 + out.x * -0.2 + 0.35) });
+      spots.push({ at, out, face: at.clone().sub(middle).normalize().multiplyScalar(0.6).addScaledVector(out, 0.4).normalize(), size: leaf * (0.8 + rand() * 0.5), light: 0.1 + 0.42 * ((at.y - low) / (high - low)) + 0.38 * clamp(out.y * 0.8 + out.x * -0.2 + 0.35) });
     }
   }
   g.add(leafy(spots, tones, rand));

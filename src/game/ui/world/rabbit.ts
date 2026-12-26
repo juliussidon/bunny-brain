@@ -1,6 +1,8 @@
-import { CapsuleGeometry, Color, Group, MeshPhysicalMaterial, SphereGeometry, TorusGeometry } from 'three';
+import { CapsuleGeometry, Color, Group, type Material, type Mesh, MeshPhysicalMaterial, SphereGeometry, TorusGeometry } from 'three';
 import type { Step } from '../../sim/types';
-import { carrot, CATCH, LEVEL_HEIGHT } from './models';
+import { CATCH, LEVEL_HEIGHT } from './models';
+import { carrot } from './vegetables';
+import { edge } from './look';
 import { coatOf, egg, eyes, limb, nose, sculpt } from './sculpt';
 import { mesh } from './shapes';
 
@@ -16,6 +18,7 @@ const FACING = Math.PI / 2 - 0.12; // walks to the right, turned a little toward
 /** Soft, slightly velvety surface. */
 const soft = (color: string, sheen = 0.6) =>
   new MeshPhysicalMaterial({ color, roughness: 0.75, sheen, sheenRoughness: 0.5, sheenColor: new Color('#ffffff') });
+const rimmed = (m: Mesh) => { edge(m.material as Material); return m; };
 const glossy = (color: string) => new MeshPhysicalMaterial({ color, roughness: 0.18, clearcoat: 1 });
 
 export function createRabbit(colors = { fur: '#fbf3e8', light: '#fffaf2', scarf: '#ff5f3a' }) {
@@ -23,7 +26,7 @@ export function createRabbit(colors = { fur: '#fbf3e8', light: '#fffaf2', scarf:
   const body = new Group();    // squash, tilt, height
   group.add(body);
   group.scale.setScalar(1.32);
-  const fur = soft(colors.fur, 0.3), light = soft(colors.light, 0.3), pink = soft('#ee8d8c', 0.1), scarf = soft(colors.scarf, 0.2), dark = glossy('#1c1a22');
+  const fur = edge(soft(colors.fur, 0.3)), light = edge(soft(colors.light, 0.3)), pink = soft('#ee8d8c', 0.1), scarf = soft(colors.scarf, 0.2), dark = glossy('#1c1a22');
   const ball = (r: number) => new SphereGeometry(r, 28, 22);
   const part = (geometry: ConstructorParameters<typeof SphereGeometry> | number, material: MeshPhysicalMaterial, at: [number, number, number], scale: [number, number, number] = [1, 1, 1]) => {
     const m = mesh(typeof geometry === 'number' ? ball(geometry) : new SphereGeometry(...geometry), material, ...at);
@@ -31,7 +34,7 @@ export function createRabbit(colors = { fur: '#fbf3e8', light: '#fffaf2', scarf:
     return m;
   };
 
-  const id = colors.fur + colors.light, coat = (name: string, lumps: Parameters<typeof sculpt>[2], paint: Parameters<typeof sculpt>[3]) => { const clay = sculpt(`rabbit ${name} ${id}`, colors.fur, lumps, paint, 0.016); return { clay, skin: coatOf(clay, 0.3) }; };
+  const id = colors.fur + colors.light, coat = (name: string, lumps: Parameters<typeof sculpt>[2], paint: Parameters<typeof sculpt>[3]) => { const clay = sculpt(`rabbit ${name} ${id}`, colors.fur, lumps, paint, 0.016); return { clay, skin: rimmed(coatOf(clay, 0.3)) }; };
   body.add(coat('body', [
     egg([0, 0.29, -0.03], [0.245, 0.25, 0.26], 0.08), egg([0, 0.43, 0.03], [0.165, 0.17, 0.16], 0.1), egg([0, 0.23, -0.31], [0.095, 0.095, 0.085], 0.03),
   ], (x, y, z, brush) => { brush((Math.hypot(x / 0.15, (y - 0.33) / 0.2) - 1) * 0.15 + Math.max(0, 0.08 - z), colors.light, 0.05); brush(z + 0.29, colors.light, 0.04); }).skin);

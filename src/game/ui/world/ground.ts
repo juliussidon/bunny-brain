@@ -14,7 +14,7 @@ function patch(): CanvasTexture {
 }
 export function contact(list: Patch[], opacity = 0.5): InstancedMesh {
   const flat = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const m = new InstancedMesh(flat, new MeshBasicMaterial({ map: patch(), color: '#0d2a1c', transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), list.length);
+  const m = new InstancedMesh(flat, new MeshBasicMaterial({ map: patch(), color: '#1f2148', transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), list.length);
   list.forEach(({ x, y, z, w, d = w }, i) => m.setMatrixAt(i, new Matrix4().makeScale(w, 1, d).setPosition(x, y + 0.008, z)));
   return m;
 }

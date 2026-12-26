@@ -51,6 +51,7 @@ const TURF = [['#9bd45f', '#5fa842', '#2f6d2c'], ['#6fd0b4', '#3b9c86', '#17604f
       </svg>
     </div>
     <button type="button" class="skip" data-skip aria-label={t.skip}><span>{t.skip}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l8 6-8 6zM18 6v12"/></svg></button>
+    <button type="button" class="more" data-sound="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="waves" d="M15 9a4.200 4.200 0 0 1 0 6M17.500 6.500a7.800 7.800 0 0 1 0 11"/><path class="mute" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg></button>
     <button type="button" class="more" data-menu popovertarget="game-menu" aria-label={t.menu} title={t.menu}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.500h14M5 12h14M5 16.500h14"/></svg></button>
     {/* In a row on the title screen, behind the menu button during the game */}
     {['links', 'menu'].map((where) => (
@@ -233,7 +234,9 @@ const TURF = [['#9bd45f', '#5fa842', '#2f6d2c'], ['#6fd0b4', '#3b9c86', '#17604f
   #game:not([data-screen='title']) .links { display: none; }
   .more { margin-left: auto; }
   .more svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-  #game :global(button.more[data-menu]) { min-height: 40px; width: 44px; padding: 0; border-color: transparent; background: none; }
+  #game :global(button.more[data-menu]) { margin-left: 0; }
+  [data-sound='on'] .mute, [data-sound='off'] .waves { display: none; }
+  #game :global(button.more:is([data-menu], [data-sound])) { min-height: 40px; width: 44px; padding: 0; border-color: transparent; background: none; }
   .menu { inset: 60px 14px auto auto; margin: 0; min-width: 200px; padding: 8px; border: 1px solid #33456a; border-radius: 18px; background: #0d1422; color: var(--text); box-shadow: 0 24px 60px -10px #000; }
   .menu a { display: block; padding: 11px 14px; border-radius: 11px; font-size: 15px; text-decoration: none; }
   .menu a:hover { background: #17223a; }
@@ -259,8 +262,11 @@ const TURF = [['#9bd45f', '#5fa842', '#2f6d2c'], ['#6fd0b4', '#3b9c86', '#17604f
   .card .idea dt { color: #b3a2ff; }
   .card dd { font-size: 17px; line-height: 1.45; text-wrap: pretty; }
   .network { flex: 1; min-height: 0; position: relative; }
-  .world { grid-area: world; position: relative; min-width: 0; min-height: 0; overflow: hidden; margin: 14px 14px 14px 0; border-radius: 22px; background: radial-gradient(70% 45% at 82% 0%, #fffbe6 0%, #fff6d400 100%), linear-gradient(#4fa9dc, #8fd0e6 45%, #cdecea 78%, #eef7e4); }
+  .world { grid-area: world; position: relative; min-width: 0; min-height: 0; overflow: hidden; margin: 14px 14px 14px 0; border-radius: 22px; background: radial-gradient(70% 45% at 82% 0%, #fffbe6 0%, #fff6d400 100%), linear-gradient(#4aa5da, #7fc7e3 45%, #bfe5e8 78%, #eaf5e4); }
   .world:global(.evening) { background: radial-gradient(75% 40% at 80% 62%, #ffd9a0aa 0%, #ffc58a00 100%), linear-gradient(#2b2f6e, #6a5aa3 40%, #d98aa6 74%, #ffc9a0); }
+  .world :global(.lens) { display: none; position: absolute; inset: 0; pointer-events: none; }
+  @media (min-width: 820px) and (min-height: 521px) { .world :global(.lens) { display: block; inset: 7px; border-radius: 15px; backdrop-filter: blur(3px); mask-image: linear-gradient(#000 2%, #0000 16%, #0000 70%, #000 96%); } }
+  #game[data-screen='title'] .world :global(.lens) { inset: 0; border-radius: 0; }
   .world :global(canvas) { display: block; position: absolute; inset: 0; }
   .world :global(.no-webgl) { position: absolute; inset: 0; margin: auto; height: fit-content; padding: 24px; max-width: 34ch; text-align: center; color: #fff; }
 

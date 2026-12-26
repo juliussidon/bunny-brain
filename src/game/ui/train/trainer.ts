@@ -29,6 +29,8 @@ interface Options {
   onWin(note: string): void;
   /** The player changed something, so the last message no longer fits. */
   onEdit(): void;
+  /** The training has run to its end. */
+  onLearned(): void;
 }
 type ShroomLab = Exclude<Lab, RewardLab>;
 const W = 300, H = 100;   // drawing area of the curve
@@ -41,7 +43,7 @@ const ROUTE_SIGNS: Partial<Record<string, SenseId>> = { R: 'rockAhead', P: 'pudd
 /** Has a "Train" button. In the other training levels the rabbit learns straight away. */
 export const canTrain = (lab: Lab) => lab === 'hidden' || lab in REWARDS;
 
-export function createTrainer(el: HTMLElement, { lang, panel, world, say, onPhase, onWin, onEdit }: Options) {
+export function createTrainer(el: HTMLElement, { lang, panel, world, say, onPhase, onWin, onEdit, onLearned }: Options) {
   const t = UI_TEXT[lang], names = NEURON_TEXT[lang];
   const percent = (v: number) => `${Math.round(v * 100)}${lang === 'de' ? '\u00a0' : ''}%`;
   const number = (v: number, digits = 1) => v.toLocaleString(lang, { maximumFractionDigits: digits }).replace(/^-0$/, '0').replace('-', '−');
@@ -383,7 +385,7 @@ export function createTrainer(el: HTMLElement, { lang, panel, world, say, onPhas
     // It learns from hundreds of berries a second; the network shows one of them at a time, so its signals can be followed
     if (setup()) drawCurve(); else draw(HIDDEN_EXAMPLES[bush][Math.floor(performance.now() / 1100) % HIDDEN_EXAMPLES[bush].length], false);
     if (steps < limit()) return;
-    stop();
+    stop(); onLearned();
     say({ text: setup() ? fill(t.rewardDone, { n: steps }) : t.hiddenDone });
   });
   const lights = (step: Step) => panel.showLearning(network(), Object.fromEntries(level.senses.filter((s) => step.senses[s]).map((s) => [s, ''])), step.action, 260);
@@ -438,6 +440,7 @@ export function createTrainer(el: HTMLElement, { lang, panel, world, say, onPhas
       if (kind === 'dials') {
         const left = HEARTS - (i + 1 - right);
         showHearts(left);
+        if (!ok && left) world.play('heart'); // the last one ends the test, which has its own sound
         if (!left) { showGuess(null); world.react('refuse'); setPhase('idle'); say({ bold: t.heartsGone, kind: 'fail', text: t.dialsFail }); return; }
       }
     }

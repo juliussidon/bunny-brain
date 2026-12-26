@@ -465,6 +465,20 @@ const checks = {
     await open(page, 21); await tap(page, 'snout', 'hide'); await page.click('[data-step]'); await page.waitForTimeout(450); await shot(page, 'everyday-hiding'); await state(page, 'finished');
     assert(/Richtig wäre hier: Winken/.test(await message(page)), await message(page));
   },
+  async 'sound: chosen moments only, and the speaker button silences everything'(page) {
+    await page.addInitScript(() => { window.played = 0; const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { window.played++; return start.apply(this, a); }; });
+    await page.reload(); await closeCard(page); await open(page, 7); const count = () => page.evaluate(() => window.played);
+    assert(await count() > 0, 'nothing is heard');
+    assert(await page.locator('[data-sound]').getAttribute('aria-label') === 'Ton ausschalten', 'wrong label');
+    await page.click('[data-sound]'); const before = await count();
+    await tap(page, 'pathClear', 'walk'); await run(page);
+    assert(await count() === before, 'still heard although it is off');
+    await page.reload(); await arrive(page); assert(await page.locator('[data-sound]').getAttribute('data-sound') === 'off', 'the choice is forgotten');
+  },
+  async 'level 21: fox and badger vanish, hedgehog and chipmunk stay'(page) {
+    await open(page, 21); for (const [a, b] of [['tail', 'hide'], ['snout', 'wave']]) await tap(page, a, b);
+    await run(page); await shot(page, 'visitors-smoke'); assert(/Falsche Aktion/.test(await message(page)), await message(page));
+  },
   async 'leaving and resetting during training'(page) {
     await open(page, 27);
     const curve = async () => (await page.locator('.lab .map').allInnerTexts()).join(), first = await curve();

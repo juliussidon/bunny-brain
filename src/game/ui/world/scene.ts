@@ -6,6 +6,7 @@ import { startLane } from '../../sim/run';
 import type { Lang, Level, Step } from '../../sim/types';
 import type { Shroom } from '../../train/learn';
 import { onFrame, reducedMotion, THINK } from '../clock';
+import type { Speaker } from '../sound/sound';
 import { UI_TEXT } from '../texts';
 import { contact } from './ground';
 import { createLife, createPetals } from './life';
@@ -22,7 +23,7 @@ const PARTY = 3.1; // seconds the camera stays with the winner
 /** The little island behind the title: no carrot, no task. */
 const STAGE: Level = { id: 3, title: { de: '', en: '' }, goal: { de: '', en: '' }, idea: { de: '', en: '' }, learned: { de: '', en: '' }, tips: [], rows: ['.....'], senses: [], actions: [] };
 
-export function createWorld(el: HTMLElement, lang: Lang) {
+export function createWorld(el: HTMLElement, lang: Lang, sound: Pick<Speaker, 'play' | 'setPlace'>) {
   let playing: { duration: number; time: number; update?(k: number): void; end?(): void; done(): void } | null = null;
   let shrooms: ReturnType<typeof createShrooms> | null = null; // training level only
   let renderer: WebGLRenderer | null = null;
@@ -158,7 +159,8 @@ export function createWorld(el: HTMLElement, lang: Lang) {
     renderer.domElement.setAttribute('aria-hidden', 'true');
     el.replaceChildren(renderer.domElement);
   }
-  el.append(thought, hearts);
+  const lens = document.createElement('div'); lens.className = 'lens'; // blurs the near and far edge like a photo of a model
+  el.append(lens, thought, hearts);
   const observer = new ResizeObserver(fit);
   observer.observe(el);
 
@@ -206,15 +208,33 @@ export function createWorld(el: HTMLElement, lang: Lang) {
     lastAt.copy(rabbit.group.position);
   }
   const lastAt = new Vector3();
+  const heard = new Set<string>(); // in this step
+  const once = (name: Parameters<Speaker['play']>[0], when: boolean) => { if (when && !heard.has(name)) { heard.add(name); sound.play(name); } };
+  function listen(step: Step, p: number) {
+    const wet = step.event === 'fell' && step.hit !== 'cliff';
+    once('jump', step.action === 'jump' && ['jumped', 'fell', 'bumped', 'won', 'moved'].includes(step.event));
+    once('crate', step.event === 'pushed');
+    once('bump', step.event === 'bumped' && p > 0.42);
+    if (hasStations && step.event !== 'won') {
+      once('pick', step.action === 'pick' && p > 0.04);
+      once('knock', step.action === 'knock' && p > 0.04);
+      once('bell', step.action === 'ring' && p > 0.08);
+      if (step.event !== 'mistake') { once('puff', step.action === 'hide' && p > 0.32); once('right', p > 0.45); } // with the tick
+    }
+    once('key', step.key === 'up' && p > 0.5);
+    once('water', (wet && p > 0.68) || (!!step.crate?.sinks && p > 0.8));
+    once('gate', step.toX > step.x && step.hit !== 'lock' && shownLevel?.rows[step.toLane]?.[step.toX] === 'L');
+  }
   function setLevel(level: Level) {
       if (land) { scene.remove(land.group); disposeAll(land.group); }
       if (life) { scene.remove(life.group); disposeAll(life.group); }
       land = buildLand(level); shownLevel = level; special = null;
       // Where something has to shine, it is evening
       const evening = !!level.lamps || level.stations?.kind === 'doors' || !!level.gates;
-      el.classList.toggle('evening', evening); clouds.evening(evening);
+      el.classList.toggle('evening', evening); clouds.evening(evening); clouds.vary(level === STAGE ? 0 : level.id);
       sun.color.set(evening ? '#ffb18a' : '#ffdcae'); sun.intensity = evening ? 1.55 : 3.6;
       sky.color.set(evening ? '#a9a4ee' : '#e6f6ff'); sky.groundColor.set(evening ? '#6d5a86' : '#a59a86'); sky.intensity = evening ? 1.15 : 0.95;
+      sound.setPlace({ evening, river: level.edges?.left === 'stream' || level.edges?.right === 'stream' || level.rows.some((r) => /[So]/.test(r)) });
       scene.add(land.group);
       life = createLife(land, evening, level.id); life.group.visible = !still; scene.add(life.group);
       shrooms = level.senses.includes('size') ? createShrooms(land.group, level.senses.includes('ripe')) : null;
@@ -266,7 +286,8 @@ export function createWorld(el: HTMLElement, lang: Lang) {
     },
     /** In the race both rabbits move at once; null = this one is already done. */
     playStep(step: Step | null, duration: number, other: Step | null = null): Promise<void> {
-      if (step) land?.begin(step.t);
+      heard.clear();
+      if (step && land?.begin(step.t, step.x)) sound.play('gate');
       if (step && hasStations) setFollow(true);
       beat = 0; lastAt.copy(rabbit.group.position);
       const after = (s: Step): Mood => (s.event === 'won' ? 'happy' : s.event === 'gaveUp' || s.event === 'strained' || s.event === 'mistake' ? 'puzzled' : s.event === 'fell' && s.hit !== 'cliff' ? 'wet' : s.event === 'bumped' || s.event === 'fell' ? 'dizzy' : 'idle');
@@ -282,7 +303,7 @@ export function createWorld(el: HTMLElement, lang: Lang) {
             if (step) {
               rabbit.move(step, p); land?.progress(step, p); props?.progress(step, p);
               if (step.event === 'won' && !still) land?.tossGoal(step.toLane, Math.max(0, (p - 0.5) * 2));
-              dust(step, p);
+              dust(step, p); listen(step, p);
             }
             if (other) rival?.move(other, p);
           },
@@ -315,13 +336,14 @@ export function createWorld(el: HTMLElement, lang: Lang) {
       if (left !== null) hearts.innerHTML = [0, 1, 2].map((i) => `<svg viewBox="0 0 24 24" class="${i < left ? '' : 'lost'}"><path d="M12 20.500C5 15.500 2.500 12 2.500 8.500a4.800 4.800 0 0 1 9.500-1.300 4.800 4.800 0 0 1 9.500 1.300c0 3.500-2.500 7-9.500 12z"/></svg>`).join('');
     },
     think(text: string | null) { thought.hidden = !text; thought.textContent = text ?? ''; placeThought(); },
+    play: sound.play,
     /** Short reaction without moving. */
     react(next: Mood) { mood = next; moodTime = 0; },
     /** The rabbit eats or refuses mushroom `i`; then a tick or cross appears. */
     taste(i: number, eats: boolean, right: boolean, duration: number): Promise<void> {
       mood = eats ? 'munch' : 'refuse'; moodTime = 0;
       return new Promise((done) => {
-        playing = { duration, time: 0, done, end() { shrooms?.result(i, eats, right); mood = 'idle'; moodTime = 0; } };
+        playing = { duration, time: 0, done, end() { shrooms?.result(i, eats, right); if (right) sound.play('right'); mood = 'idle'; moodTime = 0; } };
       });
     },
     reset,

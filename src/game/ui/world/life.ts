@@ -27,10 +27,11 @@ export function createLife(land: Land, evening: boolean, seed: number) {
     group.add(b.group);
     return { ...b, x: length * (0.25 + 0.5 * wish(i, 1)), z: ahead ? front - 0.75 : back + 0.9, reach: 0.9 + wish(i, 2) * 0.7, pace: 0.32 + wish(i, 3) * 0.12, a: wish(i, 4) * 6.28 };
   });
-  const flies: { light: Sprite; x: number; y: number; z: number; a: number }[] = evening ? Array.from({ length: Math.round(5 + length * 0.7) }, (_, i) => {
+  const flies: { light: Sprite; air: Sprite; x: number; y: number; z: number; a: number }[] = evening ? Array.from({ length: Math.round(5 + length * 0.7) }, (_, i) => {
     const light = glow('#e9ff8a', 0.17, 0), ahead = wish(i, 1) < 0.4;
-    group.add(light);
-    return { light, x: wish(i, 2) * (length - 0.6) - 0.2, y: 0.4 + wish(i, 3) * 0.9, z: ahead ? front - 0.3 - wish(i, 4) * 0.7 : back + 0.3 + wish(i, 4) * 0.8, a: wish(i, 5) * 6.28 };
+    const air = glow('#d8ff7a', 0.62, 0);
+    group.add(light, air);
+    return { light, air, x: wish(i, 2) * (length - 0.6) - 0.2, y: 0.4 + wish(i, 3) * 0.9, z: ahead ? front - 0.3 - wish(i, 4) * 0.7 : back + 0.3 + wish(i, 4) * 0.8, a: wish(i, 5) * 6.28 };
   }) : [];
 
   const vent = new Vector3(), chimney = land.group.getObjectByName('chimney');
@@ -58,9 +59,10 @@ export function createLife(land: Land, evening: boolean, seed: number) {
         const beat = 0.25 + Math.abs(Math.sin(seconds * 7.5 + a)) * 1.05; // wings go up and down together
         wings[0].rotation.z = beat; wings[1].rotation.z = -beat;
       }
-      for (const { light, x, y, z, a } of flies) {
+      for (const { light, air, x, y, z, a } of flies) {
         light.position.set(x + Math.sin(seconds * 0.5 + a) * 0.35, y + Math.sin(seconds * 0.8 + a * 2) * 0.18, z + Math.cos(seconds * 0.4 + a) * 0.2);
         light.material.opacity = Math.max(0, Math.sin(seconds * 1.4 + a * 3)) ** 2 * 0.95;
+        air.position.copy(light.position); air.material.opacity = light.material.opacity * 0.3;
       }
       smoke.forEach((s, i) => {
         const k = (seconds * 0.16 + i / smoke.length) % 1;
