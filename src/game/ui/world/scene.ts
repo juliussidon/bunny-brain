@@ -1,7 +1,6 @@
 import {
-  ACESFilmicToneMapping, DirectionalLight, Group, HemisphereLight, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, DirectionalLight, Group, HemisphereLight, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer,
 } from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { startLane } from '../../sim/run';
 import type { Lang, Level, Step } from '../../sim/types';
 import type { Shroom } from '../../train/learn';
@@ -44,7 +43,9 @@ export function createWorld(el: HTMLElement, lang: Lang, sound: Pick<Speaker, 'p
   sun.shadow.normalBias = 0.03;
   sun.shadow.radius = 5;
   const sky = new HemisphereLight('#e6f6ff', '#a59a86', 0.95);
-  scene.add(sun, sun.target, sky);
+  // Even light from everywhere. A reflected room (scene.environment) looks the same here, but took a third of the starting time.
+  const fill = new HemisphereLight('#ffffff', '#ffffff', 0.8);
+  scene.add(sun, sun.target, sky, fill);
 
   const back = new DirectionalLight('#8ff0e0', 1.1); // cool light from behind, lifts the rabbit off the background
   scene.add(back, back.target);
@@ -152,10 +153,6 @@ export function createWorld(el: HTMLElement, lang: Lang, sound: Pick<Speaker, 'p
     renderer.shadowMap.type = PCFShadowMap;
     renderer.toneMapping = ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
-    const studio = new PMREMGenerator(renderer);
-    scene.environment = studio.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.16;
-    studio.dispose();
     renderer.domElement.setAttribute('aria-hidden', 'true');
     el.replaceChildren(renderer.domElement);
   }
